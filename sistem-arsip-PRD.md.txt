@@ -1,0 +1,139 @@
+PRD SIMBAZ BAZNAS KOTA GORONTALO
+1. Tujuan Sistem
+SIMBAZ adalah sistem informasi berbasis web untuk mengelola dan mengarsipkan data kegiatan BAZNAS Kota Gorontalo yang telah selesai. Sistem menyediakan penyimpanan dokumen digital, pencarian arsip, pengelolaan data, serta rekapitulasi laporan.
+Batasan sistem: Sistem hanya berfokus pada pengarsipan kegiatan yang sudah selesai, bukan pemrosesan pengajuan, persetujuan, atau penyaluran bantuan dari awal sampai akhir.
+2. Pengguna dan Hak Akses
+1.	Admin Sistem: mengelola akun, jabatan, hak akses, kategori arsip, dan pengaturan sistem.
+2.	Ketua: melihat arsip dan laporan lintas bidang sesuai kewenangan.
+3.	Waka 1: melihat seluruh arsip Bidang 1.
+4.	Pelaksana Pengumpulan: mengelola arsip penerimaan zakat, infak, sedekah, zakat fitrah, dan data muzaki.
+5.	Pelaksana Pelaporan dan Perencanaan: melihat data Bidang 1 yang diperlukan serta mengelola arsip perencanaan dan laporan.
+6.	Waka 2: melihat seluruh arsip Bidang 2.
+7.	Pelaksana Pendistribusian: mengelola arsip program bantuan kemanusiaan, kesehatan, dakwah, dan advokasi.
+8.	Pelaksana Pendayagunaan: mengelola arsip program ekonomi, pendidikan, kesehatan, dan pendayagunaan lainnya.
+9.	Waka 3: melihat arsip dan laporan Bidang 3.
+10.	Pelaksana Keuangan: mengelola arsip keuangan dan realisasi RKAT.
+11.	Pelaksana Pelaporan Keuangan: mengelola rekapitulasi dan arsip laporan keuangan.
+12.	Pelaksana Administrasi Bidang 4: mengelola arsip surat dan dokumen administrasi.
+Hak tambah, lihat, edit, hapus, unduh, dan cetak harus dibatasi sesuai izin. Hak akses diterapkan pada backend, bukan hanya dengan menyembunyikan menu.
+3. Fitur Umum
+•	Login dan logout.
+•	Dashboard sesuai jabatan.
+•	Sidebar dan navigasi setiap bidang.
+•	Tambah, lihat, edit, dan hapus arsip sesuai izin.
+•	Upload dokumen PDF, Word, Excel, dan gambar.
+•	Detail dan preview dokumen, download, serta cetak.
+•	Pencarian dan filter berdasarkan bidang, kategori, program, tanggal, bulan, dan tahun.
+•	Rekapitulasi serta laporan yang dapat dicetak atau diekspor.
+•	Log aktivitas pengguna.
+•	Database terintegrasi dan validasi formulir.
+4. Bidang 1 — Pengumpulan
+A. Dashboard
+Menampilkan ringkasan penerimaan zakat, infak, sedekah, zakat fitrah, jumlah muzaki, dan arsip terbaru.
+B. Arsip Penerimaan
+Buat tabel laporan penerimaan bulanan dengan kolom:
+•	Tanggal dan nomor bukti penerimaan.
+•	Keterangan.
+•	Zakat.
+•	Infak.
+•	Infak terikat.
+•	Total penerimaan otomatis.
+•	Jumlah muzaki.
+Sediakan filter bulan dan tahun.
+C. Arsip Zakat dan Infak OPD
+Sediakan tabel potongan zakat dan infak per OPD dengan kolom nama pegawai, penghasilan, zakat, infak, total, dan keterangan.
+D. Arsip Zakat Fitrah
+Sediakan formulir dan tabel arsip penerimaan zakat fitrah beserta dokumen pendukung dan rekapitulasi.
+E. Data Muzaki
+Simpan nama muzaki, nomor identitas atau NPWZ, nomor telepon, alamat, OPD jika ada, jenis pembayaran, nominal, dan bukti pembayaran. Sediakan pencarian berdasarkan nama, OPD, dan individu.
+F. Pelaporan dan Perencanaan
+Sediakan akses terhadap data pengumpulan yang diperlukan untuk membuat laporan dan mencatat konfirmasi kepada muzaki mengenai bukti pembayaran atau kuitansi, termasuk tanggal konfirmasi, status, dan catatan.
+5. Bidang 2 — Pendistribusian dan Pendayagunaan
+A. Dashboard
+Menampilkan jumlah arsip kegiatan dan bantuan yang telah selesai, dikelompokkan berdasarkan program dan periode. Angka dashboard dihitung dari arsip tersimpan, bukan pengajuan yang sedang diproses.
+B. Pendistribusian
+1. Kemanusiaan — Bantuan Bencana
+Formulir memuat nama atau jenis bencana, deskripsi bencana, asnaf, nama penerima atau pihak terdampak, tanggal laporan kejadian, anggaran per KK, total anggaran, tanggal penyaluran, foto bencana, dan bukti penyaluran.
+Jenis bencana antara lain kebakaran, banjir, angin puting beliung, dan pohon tumbang. Admin atau pengguna berizin dapat menambahkan pilihan jenis bencana.
+2. Bantuan Paket Logistik
+Formulir memuat nama program, tanggal kegiatan, asnaf, deskripsi, anggaran per paket, sumber program (BAZNAS atau luar BAZNAS), total anggaran, dan foto bukti kegiatan.
+3. Dakwah dan Advokasi
+Sediakan tabel arsip kegiatan, formulir detail kegiatan, tanggal, lokasi, penerima atau kelompok sasaran, asnaf jika diperlukan, anggaran, catatan, serta dokumentasi foto dan dokumen pendukung.
+4. Kesehatan
+Sediakan tabel arsip bantuan atau kegiatan kesehatan, tanggal, penerima atau fasilitas terkait, jenis bantuan, nominal, keterangan, serta dokumentasi pendukung.
+Setiap kategori program memiliki tabel arsip, halaman detail, pencarian, filter periode, dan upload dokumentasi.
+C. Pendayagunaan
+1. Program Ekonomi
+Kategori program meliputi Z-Mart, Z-Chicken atau usaha pangan, peternakan, Santripreneur, Zakat Community Development (ZCD), dan Z-Coffee.
+Data memuat jenis program atau usaha, nama mustahik, alamat, nomor telepon, jenis bantuan, tanggal kegiatan, catatan, serta foto usaha, logo, atau foto ternak sesuai jenis program.
+Jenis bantuan seperti pengembangan usaha, modal usaha, dan peningkatan kompetensi wirausaha disediakan dalam pilihan yang dapat ditambah oleh pengguna berizin.
+2. Program Kesehatan
+Kategori meliputi pencegahan atau intervensi stunting dan bantuan operasional fasilitas kesehatan. Simpan tanggal laporan masuk, tanggal penyerahan bantuan, nominal bantuan, keterangan, dan bukti dokumentasi.
+3. Program Pendidikan
+Kategori meliputi beasiswa pendidikan tinggi dalam negeri, pembinaan karakter atau kompetensi, dan bantuan infrastruktur pendidikan. Simpan nama program, penerima atau lembaga, tanggal kegiatan, nominal bantuan jika ada, keterangan, dan dokumen pendukung.
+D. Data untuk Bidang 3
+Data arsip Bidang 2 yang relevan harus dapat digunakan oleh Bidang 3 untuk laporan tanpa input ulang. Data minimal meliputi nama akun atau program, asnaf, tanggal atau bulan penyaluran, nominal, jumlah penerima, keterangan, dan dokumen pendukung.
+6. Bidang 3 — Keuangan dan Pelaporan
+A. Dashboard Keuangan
+Menampilkan ringkasan realisasi RKAT, penerimaan Bidang 1, penyaluran Bidang 2, infak, infak terikat, dan amil dengan filter bulan dan tahun.
+B. Realisasi RKAT Bidang 1
+Tampilkan tabel per bulan dengan kolom:
+•	Nomor dan bulan.
+•	Penerimaan zakat maal dan amil zakat.
+•	Penerimaan infak/sedekah dan amil infak.
+•	Penerimaan infak terikat dan amil terikat.
+•	Jumlah muzaki dan munfiq.
+•	Zakat fitrah dan bagian amil zakat fitrah.
+Data ditarik dari arsip Bidang 1 jika tersedia. Sediakan filter bulan dan tahun.
+C. Realisasi Bidang 2 Berdasarkan Asnaf
+Sediakan pilihan asnaf: fakir, miskin, muallaf, riqab, gharimin, fisabilillah, dan ibnu sabil.
+Tampilkan rekap per bulan atau tahun dan detail penyaluran berdasarkan asnaf, termasuk nama program, penerima, tanggal, nominal, dan keterangan sesuai data arsip Bidang 2.
+D. Realisasi Berdasarkan Program
+Buat tabel bulanan dengan kolom pendidikan, kesehatan, kemanusiaan, ekonomi, dakwah dan advokasi, total penyaluran, serta jumlah mustahik per program atau bidang. Sediakan filter bulan dan tahun.
+E. Laporan Infak dan Infak Terikat
+Buat tabel dengan kolom nomor, tanggal, nama akun, total, deskripsi, penyaluran kemanusiaan dan jumlah mustahik, pendidikan dan jumlah mustahik, kesehatan dan jumlah mustahik, ekonomi dan jumlah mustahik, dakwah/advokasi dan kelompok penerima, program RKAT, serta catatan.
+F. Arsip Amil
+Buat tabel dengan kolom nomor, tanggal, nama akun, debit, kredit, deskripsi, dan RKAT. Sediakan pilihan akun seperti Bank Muamalat-Amil, Bank BTN-Amil, dan Kas Amil serta pilihan tambah akun bagi pengguna berizin.
+G. Integrasi Data
+Gunakan data Bidang 1 dan Bidang 2 sebagai sumber laporan keuangan. Jangan menggandakan data secara manual jika data sumber sudah tersedia. Sediakan rekap, filter, ekspor, dan cetak laporan.
+7. Bidang 4 — Administrasi dan Pengarsipan Surat
+A. Dashboard
+Menampilkan jumlah arsip surat masuk, surat keluar, dokumen administrasi, dan arsip berdasarkan periode.
+B. Surat Masuk
+Simpan nomor surat, tanggal surat, tanggal diterima, pengirim, perihal, kategori, keterangan, dan file digital surat.
+C. Surat Keluar
+Simpan nomor surat, tanggal surat, tujuan, perihal, kategori, keterangan, dan file digital surat.
+D. Arsip Disposisi
+Simpan nomor atau referensi surat, tanggal, tujuan disposisi, perihal, keterangan, dan dokumen disposisi. Disposisi di sini hanya diarsipkan sebagai dokumen yang telah dibuat, bukan sebagai alur persetujuan otomatis.
+E. Arsip Dokumen Administrasi
+Sediakan kategori dokumen, template surat, dokumen pendukung, dan arsip proposal atau dokumen yang telah selesai diproses.
+F. Pencarian Arsip
+Sediakan pencarian berdasarkan nomor surat, perihal, pengirim, tujuan, kategori, dan tanggal. Pengguna dapat membuka detail, melihat preview, mengunduh, serta mencetak dokumen sesuai izin.
+8. Desain Antarmuka
+Gunakan desain profesional dan konsisten:
+•	Hijau tua: #164D3A.
+•	Hijau: #2F8064.
+•	Kuning: #D9A441.
+•	Putih sebagai warna latar pendukung.
+Gunakan sidebar, header, tabel yang rapi, formulir sederhana, notifikasi, tampilan responsif desktop dan mobile, serta dashboard sesuai jabatan pengguna.
+9. Database dan Keamanan
+Rancang database relasional dengan tabel pengguna, jabatan, hak akses, kategori arsip, arsip per bidang, file dokumen, dan log aktivitas sesuai kebutuhan.
+Pastikan:
+•	Setiap pengguna menggunakan akun masing-masing.
+•	Hak akses divalidasi di backend.
+•	Pengguna hanya dapat mengelola data sesuai kewenangannya.
+•	File upload divalidasi tipe dan ukurannya.
+•	Penghapusan data dibatasi dan tercatat.
+•	Data Bidang 1 dan 2 dapat menjadi sumber laporan Bidang 3.
+•	Data arsip tidak ditampilkan kepada pengguna yang tidak berwenang.
+10. Tahapan Pengerjaan
+Bangun aplikasi secara bertahap:
+1.	Struktur proyek, database, login, dan hak akses.
+2.	Dashboard dan fitur arsip Bidang 1.
+3.	Fitur arsip Bidang 2.
+4.	Integrasi laporan Bidang 3.
+5.	Fitur administrasi Bidang 4.
+6.	Pencarian, upload, download, cetak, dan log aktivitas.
+7.	Pengujian setiap fitur dan perbaikan error.
+Sebelum coding, periksa kebutuhan dalam PRD dan ajukan rencana pengerjaan. Jangan membangun semua fitur sekaligus. Pastikan setiap fitur terhubung ke database dan berfungsi, bukan hanya berupa tampilan statis.
+
