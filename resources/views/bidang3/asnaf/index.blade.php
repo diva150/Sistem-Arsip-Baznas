@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Rekapitulasi Penyaluran GIS - SIMBAZ')
-@section('page_title', 'Bidang 3: Rekapitulasi Penyaluran GIS')
+@section('title', 'Rekapitulasi Penyaluran ZIS - SIMBAZ')
+@section('page_title', 'Bidang 3: Rekapitulasi Penyaluran ZIS')
 
 @section('content')
 <div class="container-fluid px-0">
@@ -11,9 +11,9 @@
             <div class="d-md-flex align-items-center justify-content-between">
                 <div>
                     <div class="badge bg-warning text-dark mb-2 px-3 py-1 fw-bold" style="font-size: 0.82rem;">
-                        <i class="bi bi-pie-chart-fill me-1"></i> Rekapitulasi Penyaluran GIS
+                        <i class="bi bi-pie-chart-fill me-1"></i> Rekapitulasi Penyaluran ZIS
                     </div>
-                    <h3 class="fw-bold mb-1 text-white">Penyaluran GIS (8 Asnaf, Infak Terikat & Infak Bebas)</h3>
+                    <h3 class="fw-bold mb-1 text-white">Penyaluran ZIS (8 Asnaf, Infak Terikat & Infak Bebas)</h3>
                     <p class="mb-0 text-white-50 small">Data ditarik otomatis dari seluruh arsip kegiatan penyaluran Bidang 2 (Pendistribusian & Pendayagunaan) serta Penerimaan Bidang 1.</p>
                 </div>
                 <div class="mt-3 mt-md-0 d-flex flex-wrap gap-2 align-items-center">
@@ -44,7 +44,7 @@
     <div class="hint-box mb-4">
         <i class="bi bi-info-circle-fill"></i>
         <div>
-            <strong class="d-block mb-1 text-dark">Petunjuk Penyaluran GIS:</strong>
+            <strong class="d-block mb-1 text-dark">Petunjuk Penyaluran ZIS:</strong>
             <span>Halaman ini menyajikan rekapitulasi penyaluran dana zakat kepada <strong>8 golongan Asnaf</strong> serta penyaluran <strong>Infak Terikat</strong> dan <strong>Infak Bebas</strong>. Klik tombol <strong>Rincian</strong> pada baris kategori untuk melihat daftar kegiatan penyaluran yang telah terlaksana.</span>
         </div>
     </div>
@@ -105,11 +105,11 @@
         </div>
     </div>
 
-    <!-- Tabel 1: Penyaluran GIS - Golongan 8 Asnaf -->
+    <!-- Tabel 1: Penyaluran ZIS - Golongan 8 Asnaf -->
     <div class="card card-custom border-0 shadow-sm mb-4 gis-table-card">
         <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h5 class="fw-bold mb-0 text-dark">
-                <i class="bi bi-list-check text-success me-2"></i>I. Rincian Penyaluran GIS per Golongan Asnaf
+                <i class="bi bi-list-check text-success me-2"></i>I. Rincian Penyaluran ZIS per Golongan Asnaf
             </h5>
             <span class="badge bg-light text-muted border">Tahun {{ $tahun }}</span>
         </div>
@@ -387,7 +387,7 @@
     @include('shared.flexi-tables-section', [
         'flexiScope' => 'bidang3_asnaf',
         'flexiBidang' => '3',
-        'flexiTitle' => 'Tabel Fleksibel Tambahan Penyaluran GIS',
+        'flexiTitle' => 'Tabel Fleksibel Tambahan Penyaluran ZIS',
         'flexiTables' => $flexiTables,
     ])
 </div>
