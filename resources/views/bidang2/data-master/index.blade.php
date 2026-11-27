@@ -8,7 +8,7 @@
     $canManage = auth()->user()->isAdmin() || auth()->user()->canEditBidang('2');
 @endphp
 
-@section('title', $pageTitle . ' - SIMBAZ')
+@section('title', $pageTitle . ' - SIAPZ')
 @section('page_title', $pageTitle)
 
 @section('content')

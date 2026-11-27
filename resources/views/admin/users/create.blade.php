@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Tambah Pengguna Baru - SIMBAZ')
+@section('title', 'Tambah Pengguna Baru - SIAPZ')
 @section('page_title', 'Tambah Pengguna Baru')
 
 @section('content')
@@ -68,7 +68,12 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-muted">Kata Sandi (Password) <span class="text-danger">*</span></label>
-                            <input type="password" name="password" class="form-control" required placeholder="Minimal 6 karakter">
+                            <div class="input-group">
+                                <input type="password" name="password" id="passwordInput" class="form-control" required placeholder="Minimal 6 karakter">
+                                <button class="btn btn-light border border-start-0 text-muted px-3" type="button" id="togglePasswordBtn" title="Lihat/Sembunyikan Password">
+                                    <i class="bi bi-eye-fill" id="togglePasswordIcon"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="col-md-12">
                             <label class="form-label small fw-bold text-muted">Jabatan / Role Resmi <span class="text-danger">*</span></label>
@@ -93,7 +98,7 @@
                         <div class="col-md-12">
                             <div class="form-check form-switch mt-2">
                                 <input class="form-check-input" type="checkbox" name="is_active" id="isActive" value="1" {{ old('is_active', true) ? 'checked' : '' }}>
-                                <label class="form-check-label fw-bold text-dark" for="isActive">Status Akun Aktif (Dapat Login ke SIMBAZ)</label>
+                                <label class="form-check-label fw-bold text-dark" for="isActive">Status Akun Aktif (Dapat Login ke SIAPZ)</label>
                             </div>
                         </div>
                     </div>
@@ -109,4 +114,18 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    document.getElementById('togglePasswordBtn')?.addEventListener('click', function () {
+        const input = document.getElementById('passwordInput');
+        const icon = document.getElementById('togglePasswordIcon');
+        if (!input || !icon) return;
+        const isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        icon.classList.toggle('bi-eye-fill', !isHidden);
+        icon.classList.toggle('bi-eye-slash-fill', isHidden);
+    });
+</script>
+@endpush
 @endsection

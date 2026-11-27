@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Baris Data - SIMBAZ')
+@section('title', 'Edit Baris Data - SIAPZ')
 @section('page_title', 'Edit Baris Data: ' . $arsip->nama_tabel)
 
 @section('content')

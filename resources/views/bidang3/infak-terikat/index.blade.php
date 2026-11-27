@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Buku Pembantu Infak Terikat - SIMBAZ')
+@section('title', 'Buku Pembantu Infak Terikat - SIAPZ')
 @section('page_title', 'Bidang 3: Buku Pembantu Infak & Infak Terikat')
 
 @section('content')
@@ -167,7 +167,7 @@
                                         <td class="small">{{ \Carbon\Carbon::parse($m->tanggal_penerimaan)->isoFormat('D MMM Y') }}</td>
                                         <td>
                                             <span class="badge bg-warning text-dark fw-semibold">
-                                                <i class="bi bi-tag-fill me-1"></i>{{ $m->keterangan_infak_terikat ?? 'Infak Terikat Khusus' }}
+                                                <i class="bi bi-tag-fill me-1"></i>{{ $m->keterangan ?: 'Infak Terikat Khusus' }}
                                             </span>
                                         </td>
                                         <td class="small text-muted">{{ $m->keterangan ?? '-' }}</td>
@@ -181,7 +181,7 @@
                                                     data-judul="Detail Penerimaan Infak Terikat"
                                                     data-nomor="{{ $m->nomor_bukti }}"
                                                     data-tanggal="{{ \Carbon\Carbon::parse($m->tanggal_penerimaan)->isoFormat('D MMMM Y') }}"
-                                                    data-kategori="{{ $m->keterangan_infak_terikat ?? 'Infak Terikat Khusus' }}"
+                                                    data-kategori="{{ $m->keterangan ?: 'Infak Terikat Khusus' }}"
                                                     data-keterangan="{{ $m->keterangan ?? '-' }}"
                                                     data-nominal="Rp {{ number_format($m->jumlah_infak_terikat, 0, ',', '.') }}">
                                                 <i class="bi bi-eye"></i>

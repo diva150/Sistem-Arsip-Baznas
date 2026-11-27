@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Arsipkan Surat Masuk - SIMBAZ')
+@section('title', 'Arsipkan Surat Masuk - SIAPZ')
 @section('page_title', 'Bidang 4: Arsipkan Surat Masuk Baru')
 
 @section('content')
@@ -57,7 +57,7 @@
                                 <label class="form-label small fw-semibold">Kategori Surat</label>
                                 <select name="kategori_surat" class="form-select">
                                     <option value="Undangan">Undangan Resmi</option>
-                                    <option value="Permohonan Bantuan">Permohonan Bantuan Selesai</option>
+                                    <option value="Permohonan Bantuan Dana">Permohonan Bantuan Dana</option>
                                     <option value="Dinas / Edaran">Surat Dinas / Edaran Pemerintah</option>
                                     <option value="Audiensi">Audiensi / Kerjasama</option>
                                     <option value="Lainnya">Lainnya</option>

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Arsip Surat Masuk - SIMBAZ')
+@section('title', 'Edit Arsip Surat Masuk - SIAPZ')
 @section('page_title', 'Bidang 4: Edit Arsip Surat Masuk')
 
 @section('content')
@@ -58,7 +58,7 @@
                                 <label class="form-label small fw-semibold">Kategori Surat</label>
                                 <select name="kategori_surat" class="form-select">
                                     <option value="Undangan" {{ old('kategori_surat', $surat_masuk->kategori_surat) === 'Undangan' ? 'selected' : '' }}>Undangan Resmi</option>
-                                    <option value="Permohonan Bantuan" {{ old('kategori_surat', $surat_masuk->kategori_surat) === 'Permohonan Bantuan' ? 'selected' : '' }}>Permohonan Bantuan Selesai</option>
+                                    <option value="Permohonan Bantuan Dana" {{ in_array(old('kategori_surat', $surat_masuk->kategori_surat), ['Permohonan Bantuan', 'Permohonan Bantuan Dana'], true) ? 'selected' : '' }}>Permohonan Bantuan Dana</option>
                                     <option value="Dinas / Edaran" {{ old('kategori_surat', $surat_masuk->kategori_surat) === 'Dinas / Edaran' ? 'selected' : '' }}>Surat Dinas / Edaran Pemerintah</option>
                                     <option value="Audiensi" {{ old('kategori_surat', $surat_masuk->kategori_surat) === 'Audiensi' ? 'selected' : '' }}>Audiensi / Kerjasama</option>
                                     <option value="Lainnya" {{ old('kategori_surat', $surat_masuk->kategori_surat) === 'Lainnya' ? 'selected' : '' }}>Lainnya</option>

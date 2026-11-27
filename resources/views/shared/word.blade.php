@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Lampiran Dokumen Word - SIMBAZ')
+@section('title', 'Lampiran Dokumen Word - SIAPZ')
 @section('page_title', 'Lampiran Dokumen Word: ' . ucfirst($resource))
 
 @section('content')

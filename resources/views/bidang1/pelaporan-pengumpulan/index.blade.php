@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Integrasi Data Pengumpulan - SIMBAZ')
+@section('title', 'Integrasi Data Pengumpulan - SIAPZ')
 @section('page_title', 'Pelaporan & Perencanaan: Data Pengumpulan Terpadu')
 
 @section('content')

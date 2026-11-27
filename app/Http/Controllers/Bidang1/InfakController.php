@@ -82,6 +82,12 @@ class InfakController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->has('nominal')) {
+            $request->merge([
+                'nominal' => \App\Http\Controllers\Bidang2\ArsipPendistribusianController::parseCurrencyInput($request->input('nominal')),
+            ]);
+        }
+
         $data = $request->validate([
             'tanggal_penerimaan' => 'required|date',
             'nomor_bukti'        => 'required|string|max:100|unique:penerimaan_pengumpulan,nomor_bukti',
@@ -133,6 +139,12 @@ class InfakController extends Controller
 
     public function update(Request $request, PenerimaanPengumpulan $infak)
     {
+        if ($request->has('nominal')) {
+            $request->merge([
+                'nominal' => \App\Http\Controllers\Bidang2\ArsipPendistribusianController::parseCurrencyInput($request->input('nominal')),
+            ]);
+        }
+
         $data = $request->validate([
             'tanggal_penerimaan' => 'required|date',
             'nomor_bukti'        => 'required|string|max:100|unique:penerimaan_pengumpulan,nomor_bukti,' . $infak->id,

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Konfirmasi Kuitansi Muzaki - SIMBAZ')
+@section('title', 'Konfirmasi Kuitansi Muzaki - SIAPZ')
 @section('page_title', 'Bidang 1: Konfirmasi Kuitansi & Bukti Setor Muzaki')
 
 @section('content')

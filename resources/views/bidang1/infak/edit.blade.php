@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Setoran Infak - SIMBAZ')
+@section('title', 'Edit Setoran Infak - SIAPZ')
 @section('page_title', 'Bidang 1: Edit Arsip Infak')
 
 @section('content')
@@ -60,7 +60,7 @@
                         <label class="form-label small fw-semibold text-dark">Nominal Infak (Rp) <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text bg-white fw-bold">Rp</span>
-                            <input type="number" name="nominal" class="form-control" value="{{ old('nominal', (float)$currentNominal) }}" min="1" step="1000" required>
+                            <input type="text" inputmode="numeric" name="nominal" class="form-control fw-bold input-rupiah-format" value="{{ old('nominal', number_format((float)$currentNominal, 0, ',', '.')) }}" required>
                         </div>
                     </div>
 
@@ -93,4 +93,12 @@
         </div>
     </div>
 </div>
+<script>
+document.querySelectorAll('.input-rupiah-format').forEach(function(el) {
+    el.addEventListener('input', function() {
+        const digits = String(this.value).replace(/[^0-9]/g, '');
+        this.value = digits ? parseInt(digits, 10).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+    });
+});
+</script>
 @endsection

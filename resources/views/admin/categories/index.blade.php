@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Kategori & Master Data - SIMBAZ')
+@section('title', 'Kategori & Master Data - SIAPZ')
 @section('page_title', 'Master Data Kategori Program & Arsip')
 
 @section('content')

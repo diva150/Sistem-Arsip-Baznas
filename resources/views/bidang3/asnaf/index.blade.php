@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Rekapitulasi Penyaluran ZIS - SIMBAZ')
+@section('title', 'Rekapitulasi Penyaluran ZIS - SIAPZ')
 @section('page_title', 'Bidang 3: Rekapitulasi Penyaluran ZIS')
 
 @section('content')

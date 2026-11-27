@@ -46,7 +46,7 @@ class BatchDeleteController extends Controller
             'model' => PenerimaanOpd::class,
             'bidang' => '1',
             'label' => 'Arsip Setoran OPD',
-            'file_columns' => ['file_lampiran', 'file_bukti'],
+            'file_columns' => ['file_bukti'],
         ],
         'muzaki' => [
             'model' => Muzaki::class,
@@ -70,13 +70,13 @@ class BatchDeleteController extends Controller
             'model' => ArsipPendistribusian::class,
             'bidang' => '2',
             'label' => 'Arsip Pendistribusian',
-            'file_columns' => ['file_proposal', 'file_lpj', 'file_dokumentasi'],
+            'file_columns' => ['file_bast', 'file_lpj'],
         ],
         'pendayagunaan' => [
             'model' => ArsipPendayagunaan::class,
             'bidang' => '2',
             'label' => 'Arsip Pendayagunaan',
-            'file_columns' => ['file_proposal', 'file_lpj', 'file_dokumentasi'],
+            'file_columns' => ['file_dokumen', 'file_foto_usaha'],
         ],
         'mustahik' => [
             'model' => Mustahik::class,
@@ -124,7 +124,7 @@ class BatchDeleteController extends Controller
             'model' => ArsipDisposisi::class,
             'bidang' => '4',
             'label' => 'Arsip Disposisi',
-            'file_columns' => ['file_disposisi'],
+            'file_columns' => ['file_lembar_disposisi'],
         ],
         'dokumen' => [
             'model' => ArsipDokumenAdministrasi::class,
@@ -232,15 +232,25 @@ class BatchDeleteController extends Controller
                     $query->whereYear('tanggal_penerimaan', $tahun);
                 } elseif (in_array($resource, ['fitrah'], true)) {
                     $query->where('tahun_masehi', $tahun);
-                } elseif (in_array($resource, ['opd', 'perencanaan', 'rkat'], true)) {
+                } elseif (in_array($resource, ['opd', 'perencanaan', 'rkat', 'dokumen'], true)) {
                     $query->where('tahun', $tahun);
-                } elseif (in_array($resource, ['pendistribusian'], true)) {
-                    $query->whereYear('tanggal_penyaluran', $tahun);
-                } elseif (in_array($resource, ['pendayagunaan'], true)) {
-                    $query->whereYear('tanggal_penyerahan', $tahun);
-                } elseif (in_array($resource, ['amil'], true)) {
-                    $query->whereYear('tanggal_transaksi', $tahun);
-                } elseif (in_array($resource, ['surat-masuk', 'surat-keluar', 'disposisi', 'dokumen'], true)) {
+                } elseif ($resource === 'pendistribusian') {
+                    $query->where(function ($q) use ($tahun) {
+                        $q->whereYear('tanggal_penyaluran', $tahun)
+                          ->orWhere(fn ($sq) => $sq->whereNull('tanggal_penyaluran')->whereYear('tanggal_kegiatan', $tahun));
+                    });
+                } elseif ($resource === 'pendayagunaan') {
+                    $query->where(function ($q) use ($tahun) {
+                        $q->whereYear('tanggal_penyerahan', $tahun)
+                          ->orWhere(fn ($sq) => $sq->whereNull('tanggal_penyerahan')->whereYear('tanggal_kegiatan', $tahun));
+                    });
+                } elseif ($resource === 'amil') {
+                    $query->whereYear('tanggal', $tahun);
+                } elseif ($resource === 'disposisi') {
+                    $query->whereYear('tanggal_disposisi', $tahun);
+                } elseif (in_array($resource, ['surat-masuk'], true)) {
+                    $query->whereYear('tanggal_diterima', $tahun);
+                } elseif (in_array($resource, ['surat-keluar'], true)) {
                     $query->whereYear('tanggal_surat', $tahun);
                 }
             }

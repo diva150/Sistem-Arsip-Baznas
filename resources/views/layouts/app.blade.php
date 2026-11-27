@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
-    <!-- Custom SIMBAZ Theme Variables (Warna Solid Harmonis, Tanpa Gradient) -->
+    <!-- Custom SIAPZ Theme Variables (Warna Solid Harmonis, Tanpa Gradient) -->
     <style>
         :root {
             /* Identitas Warna Solid BAZNAS */
@@ -428,7 +428,7 @@
         }
 
         /* ========================================================
-           TABEL GLOBAL SIMBAZ - Konsisten, Rapi & Mudah Dibaca
+           TABEL GLOBAL SIAPZ - Konsisten, Rapi & Mudah Dibaca
            Header: Hijau Tua #14532D + Teks Putih | Zebra #F3F8F4
            ======================================================== */
         .table {

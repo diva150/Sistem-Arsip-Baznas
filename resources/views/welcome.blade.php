@@ -25,7 +25,7 @@
                 <span style="width:58px;height:58px;flex:0 0 58px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#fff;overflow:hidden;">
                     <img src="{{ asset('images/logo-baznas-gorontalo.png') }}" alt="Logo resmi BAZNAS Kota Gorontalo" style="width:92%;height:92%;object-fit:contain;">
                 </span>
-                <span><strong style="display:block;color:#fff;font-size:1.15rem;line-height:1.1;">SIMBAZ</strong><small style="color:#D9A441;font-weight:700;">BAZNAS KOTA GORONTALO</small></span>
+                <span><strong style="display:block;color:#fff;font-size:1.15rem;line-height:1.1;">SIAPZ</strong><small style="color:#D9A441;font-weight:700;">BAZNAS KOTA GORONTALO</small></span>
             </a>
             @if (Route::has('login'))
                 <nav class="flex items-center justify-end gap-4">

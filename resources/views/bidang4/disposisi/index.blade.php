@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Arsip Lembar Disposisi Fisik - SIMBAZ')
+@section('title', 'Arsip Lembar Disposisi Fisik - SIAPZ')
 @section('page_title', 'Bidang 4: Arsip Lembar Disposisi')
 
 @section('content')

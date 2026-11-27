@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Metadata Arsip: ' . $arsip->nama_tabel . ' - SIMBAZ')
+@section('title', 'Edit Metadata Arsip: ' . $arsip->nama_tabel . ' - SIAPZ')
 @section('page_title', 'Edit Metadata Arsip Data Master')
 
 @section('content')

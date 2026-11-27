@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Data Master Muzaki - SIMBAZ')
+@section('title', 'Data Master Muzaki - SIAPZ')
 @section('page_title', 'Bidang 1: Direktori Master Muzaki')
 
 @section('content')

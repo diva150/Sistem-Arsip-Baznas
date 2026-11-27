@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Log Aktivitas Pengguna - SIMBAZ')
+@section('title', 'Log Aktivitas Pengguna - SIAPZ')
 @section('page_title', 'Audit Trail — Log Aktivitas Pengguna')
 
 @section('content')

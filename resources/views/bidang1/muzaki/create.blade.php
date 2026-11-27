@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Tambah Data Muzaki - SIMBAZ')
+@section('title', 'Tambah Data Muzaki - SIAPZ')
 @section('page_title', 'Input Master Data Muzaki')
 
 @section('content')
@@ -103,7 +103,7 @@
                             <label class="form-label small fw-semibold text-dark">Nominal Tambah Zakat (Rp)</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-white fw-bold">Rp</span>
-                                <input type="number" name="tambah_zakat" class="form-control" value="{{ old('tambah_zakat') }}" min="0" step="1000" placeholder="0">
+                                <input type="text" inputmode="numeric" name="tambah_zakat" class="form-control fw-bold input-rupiah-format" value="{{ old('tambah_zakat') ? number_format((float) preg_replace('/[^0-9]/', '', (string) old('tambah_zakat')), 0, ',', '.') : '' }}" placeholder="Contoh: 250.000">
                             </div>
                             <small class="text-muted">Kosongkan bila hanya mendaftar profil muzaki.</small>
                         </div>
@@ -150,4 +150,12 @@
         </div>
     </div>
 </div>
+<script>
+document.querySelectorAll('.input-rupiah-format').forEach(function(el) {
+    el.addEventListener('input', function() {
+        const digits = String(this.value).replace(/[^0-9]/g, '');
+        this.value = digits ? parseInt(digits, 10).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+    });
+});
+</script>
 @endsection

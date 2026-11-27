@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Arsip Data Mustahik: ' . $arsip->nama_tabel . ' - SIMBAZ')
+@section('title', 'Detail Arsip Data Mustahik: ' . $arsip->nama_tabel . ' - SIAPZ')
 @section('page_title', 'Detail Arsip Data Mustahik: ' . $arsip->nama_tabel)
 
 @php

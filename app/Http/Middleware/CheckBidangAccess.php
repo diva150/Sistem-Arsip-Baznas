@@ -26,7 +26,8 @@ class CheckBidangAccess
             abort(403, "Anda tidak memiliki kewenangan melihat arsip Bidang {$bidang}.");
         }
 
-        if (!$request->isMethodSafe() && !$user->canEditBidang($bidang)) {
+        $actionMethod = $request->route()?->getActionMethod();
+        if ((!$request->isMethodSafe() || in_array($actionMethod, ['create', 'edit', 'editBaris'], true)) && !$user->canEditBidang($bidang)) {
             abort(403, "Anda hanya memiliki hak baca (monitoring), tidak memiliki kewenangan mengubah data Bidang {$bidang}.");
         }
 

@@ -24,21 +24,20 @@ class InfakTerikatController extends Controller
             $queryMasuk->whereMonth('tanggal_penerimaan', $bulan);
         }
 
-        $peruntukanOptions = (clone $queryMasuk)->pluck('keterangan_infak_terikat')
+        $peruntukanOptions = (clone $queryMasuk)->pluck('keterangan')
             ->filter()
             ->unique()
             ->sort()
             ->values();
 
         if ($request->filled('peruntukan')) {
-            $queryMasuk->where('keterangan_infak_terikat', $request->peruntukan);
+            $queryMasuk->where('keterangan', $request->peruntukan);
         }
 
         if ($request->filled('search')) {
             $s = $request->search;
             $queryMasuk->where(function($q) use ($s) {
                 $q->where('nomor_bukti', 'like', "%{$s}%")
-                  ->orWhere('keterangan_infak_terikat', 'like', "%{$s}%")
                   ->orWhere('keterangan', 'like', "%{$s}%");
             });
         }

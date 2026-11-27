@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Transaksi Amil - SIMBAZ')
+@section('title', 'Edit Transaksi Amil - SIAPZ')
 @section('page_title', 'Bidang 3: Edit Transaksi Amil')
 
 @section('content')

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Atur Target RKAT - SIMBAZ')
+@section('title', 'Atur Target RKAT - SIAPZ')
 @section('page_title', 'Pengaturan Target RKAT Tahun ' . $tahun)
 
 @section('content')

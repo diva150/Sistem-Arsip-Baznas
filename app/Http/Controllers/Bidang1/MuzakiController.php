@@ -81,6 +81,12 @@ class MuzakiController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->filled('tambah_zakat')) {
+            $request->merge([
+                'tambah_zakat' => \App\Http\Controllers\Bidang2\ArsipPendistribusianController::parseCurrencyInput($request->input('tambah_zakat')),
+            ]);
+        }
+
         $data = $request->validate([
             'name'          => 'required|string|max:255',
             'npwz'          => 'nullable|string|max:50',
@@ -97,6 +103,7 @@ class MuzakiController extends Controller
         ]);
 
         $tambahZakat = (float) ($request->tambah_zakat ?? 0);
+        unset($data['tambah_zakat']);
         $data['nominal_terakhir'] = $tambahZakat;
         $data['sumber_data'] = 'manual';
 
@@ -118,17 +125,17 @@ class MuzakiController extends Controller
                 };
 
                 if ($request->kegiatan_rkat === 'zakat_fitrah') {
-                    // Masukkan ke penerimaan_zakat_fitrah
+                    // Masukkan ke penerimaan_zakat_fitrah sesuai kolom tabel sebenarnya
                     PenerimaanZakatFitrah::create([
-                        'nama_upz_muzaki'  => $muzaki->name,
-                        'jenis_sumber'     => $muzaki->type === 'opd' ? 'opd' : 'perorangan',
+                        'tanggal'          => now()->toDateString(),
                         'tahun_masehi'     => (int) date('Y'),
                         'tahun_hijriah'    => '1447 H',
-                        'satuan_fitrah'    => 'uang',
+                        'nama_upz_muzaki'  => $muzaki->name,
+                        'lokasi'           => $muzaki->address ?: 'Kota Gorontalo',
                         'jumlah_jiwa'      => 1,
-                        'jumlah_uang'      => $tambahZakat,
+                        'bentuk_zakat'     => 'uang',
+                        'nominal_uang'     => $tambahZakat,
                         'jumlah_beras_kg'  => 0,
-                        'lokasi_kecamatan' => $muzaki->address ?: 'Kota Gorontalo',
                         'keterangan'       => ($request->keterangan ?: 'Setoran Zakat Fitrah via Form Tambah Muzaki') . " [Via: {$viaLabel}]",
                         'created_by'       => auth()->id(),
                     ]);
@@ -142,20 +149,21 @@ class MuzakiController extends Controller
                         'jumlah_zakat'         => $tambahZakat,
                         'jumlah_infak'         => 0,
                         'jumlah_infak_terikat' => 0,
+                        'total_penerimaan'     => $tambahZakat,
                         'jumlah_muzaki'        => 1,
                         'created_by'           => auth()->id(),
                     ]);
 
-                    // Otomatis terbitkan Konfirmasi Kuitansi
+                    // Otomatis terbitkan Konfirmasi Kuitansi sesuai kolom tabel konfirmasi_muzaki
                     KonfirmasiMuzaki::create([
-                        'muzaki_id'                 => $muzaki->id,
-                        'penerimaan_pengumpulan_id' => $penerimaan->id,
-                        'nomor_kuitansi'            => $nomorBukti,
-                        'tanggal_konfirmasi'        => now()->toDateString(),
-                        'metode_pembayaran'         => $request->via ?: 'tunai',
-                        'status_konfirmasi'         => 'sudah_dikonfirmasi',
-                        'catatan'                   => 'Kuitansi otomatis saat entri formulir Master Muzaki.',
-                        'created_by'                => auth()->id(),
+                        'muzaki_id'          => $muzaki->id,
+                        'penerimaan_id'      => $penerimaan->id,
+                        'nomor_bukti'        => $nomorBukti,
+                        'tanggal_konfirmasi' => now()->toDateString(),
+                        'media_konfirmasi'   => 'cetak_langsung',
+                        'status'             => 'terkirim',
+                        'catatan'            => "Kuitansi otomatis saat entri formulir Master Muzaki [Via: {$viaLabel}].",
+                        'created_by'         => auth()->id(),
                     ]);
                 }
             }
@@ -190,6 +198,12 @@ class MuzakiController extends Controller
 
     public function update(Request $request, Muzaki $muzaki)
     {
+        if ($request->filled('nominal_terakhir')) {
+            $request->merge([
+                'nominal_terakhir' => \App\Http\Controllers\Bidang2\ArsipPendistribusianController::parseCurrencyInput($request->input('nominal_terakhir')),
+            ]);
+        }
+
         $data = $request->validate([
             'name'             => 'required|string|max:255',
             'npwz'             => 'nullable|string|max:50',
@@ -263,10 +277,10 @@ class MuzakiController extends Controller
                 $m->type = $f->jenis_sumber === 'opd' ? 'opd' : 'individu';
                 $m->kegiatan_rkat = 'zakat_fitrah';
                 $m->via = 'tunai';
-                $m->nominal_terakhir = (float) $f->jumlah_uang > 0 ? (float) $f->jumlah_uang : 0;
+                $m->nominal_terakhir = (float) $f->nominal_uang > 0 ? (float) $f->nominal_uang : 0;
                 $m->sumber_data = 'zakat_fitrah';
                 $m->keterangan = $f->keterangan ?: "Zakat Fitrah {$f->tahun_hijriah}";
-                $m->address = $f->lokasi_kecamatan ?: 'Kota Gorontalo';
+                $m->address = $f->lokasi ?: 'Kota Gorontalo';
                 $m->save();
                 $created++;
             }

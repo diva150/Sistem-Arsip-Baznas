@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Data Muzaki - SIMBAZ')
+@section('title', 'Edit Data Muzaki - SIAPZ')
 @section('page_title', 'Edit Muzaki: ' . $muzaki->name)
 
 @section('content')
@@ -125,7 +125,7 @@
 
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold text-dark">Nominal Terakhir (Rp)</label>
-                            <input type="number" name="nominal_terakhir" class="form-control" value="{{ old('nominal_terakhir', (float)$muzaki->nominal_terakhir) }}" min="0" step="1000">
+                            <input type="text" inputmode="numeric" name="nominal_terakhir" class="form-control fw-bold input-rupiah-format" value="{{ old('nominal_terakhir', number_format((float)$muzaki->nominal_terakhir, 0, ',', '.')) }}">
                         </div>
 
                         <div class="col-md-12">
@@ -145,4 +145,12 @@
         </div>
     </div>
 </div>
+<script>
+document.querySelectorAll('.input-rupiah-format').forEach(function(el) {
+    el.addEventListener('input', function() {
+        const digits = String(this.value).replace(/[^0-9]/g, '');
+        this.value = digits ? parseInt(digits, 10).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+    });
+});
+</script>
 @endsection

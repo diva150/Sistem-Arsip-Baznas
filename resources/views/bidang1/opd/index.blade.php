@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Arsip Potongan ZIS OPD - SIMBAZ')
+@section('title', 'Arsip Potongan ZIS OPD - SIAPZ')
 @section('page_title', 'Bidang 1: Potongan ZIS OPD Pemkot Gorontalo')
 
 @section('content')

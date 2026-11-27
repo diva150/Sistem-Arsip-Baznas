@@ -327,7 +327,7 @@
             </a>
             <a href="{{ route('bidang3.asnaf.index') }}" class="nav-link {{ request()->routeIs('bidang3.asnaf.*') ? 'active' : '' }}">
                 <i class="bi bi-pie-chart-fill"></i>
-                <span>Penyaluran GIS</span>
+                <span>Penyaluran ZIS</span>
             </a>
             <a href="{{ route('bidang3.program.index') }}" class="nav-link {{ request()->routeIs('bidang3.program.*') ? 'active' : '' }}">
                 <i class="bi bi-grid-3x3-gap-fill"></i>

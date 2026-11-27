@@ -672,7 +672,7 @@ class ArsipSpjController extends Controller
     <div class="footer">
         <p>Dicetak pada: " . date('d/m/Y H:i') . " WITA</p>
         <p>Data diinput oleh: {$creator} pada {$createdAt}</p>
-        <p>Sistem Informasi Manajemen Arsip BAZNAS (SIMBAZ)</p>
+        <p>Sistem Informasi Arsip Penerima dan Penyaluran Zakat (SIAPZ)</p>
     </div>
 </body>
 </html>

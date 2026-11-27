@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Laporan Keuangan Komprehensif - SIMBAZ')
+@section('title', 'Laporan Keuangan Komprehensif - SIAPZ')
 @section('page_title', 'Bidang 3: Rekapitulasi & Laporan Keuangan')
 
 @section('content')
@@ -317,7 +317,7 @@
                             <td class="text-end py-3 fs-6" style="color: #8C6212;">Rp {{ number_format($totPenyaluran, 0, ',', '.') }}</td>
                             <td class="text-center pe-4 text-nowrap">
                                 <a href="{{ route('bidang3.asnaf.index', ['tahun' => $tahun]) }}" class="btn btn-sm btn-outline-warning py-0 px-2 text-dark" title="Rekapitulasi Penyaluran GIS">
-                                    <i class="bi bi-pie-chart me-1"></i>GIS
+                                    <i class="bi bi-pie-chart me-1"></i>ZIS
                                 </a>
                                 <a href="{{ route('bidang3.program.index', ['tahun' => $tahun]) }}" class="btn btn-sm btn-outline-warning py-0 px-2 text-dark" title="Realisasi 5 Program">
                                     <i class="bi bi-grid-3x3-gap me-1"></i>5 Program

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Arsip Zakat Fitrah - SIMBAZ')
+@section('title', 'Arsip Zakat Fitrah - SIAPZ')
 @section('page_title', 'Bidang 1: Arsip Penerimaan Zakat Fitrah')
 
 @section('content')

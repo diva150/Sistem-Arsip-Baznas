@@ -258,8 +258,19 @@
 
                 <div class="hint-box">
                     <i class="bi bi-info-circle-fill me-2"></i>
-                    <strong>Petunjuk:</strong> Pastikan Anda menggunakan akun resmi BAZNAS sesuai jabatan Anda. Anda dapat langsung memilih peran di bawah untuk berganti akun.
+                    @if($isTrustedDevice)
+                        <strong>Petunjuk:</strong> Perangkat ini telah diingat. Klik akun tersimpan di bawah untuk langsung masuk tanpa memasukkan kata sandi lagi.
+                    @else
+                        <strong>Petunjuk:</strong> Pastikan Anda menggunakan akun resmi BAZNAS sesuai jabatan Anda. Aktifkan <strong>Ingat Perangkat Ini</strong> saat login untuk menyimpan akses masuk cepat pada perangkat ini.
+                    @endif
                 </div>
+
+                @if(session('info'))
+                    <div class="alert alert-info border-0 shadow-sm py-2 px-3 mb-4 d-flex align-items-center gap-2" style="font-size: 0.92rem;">
+                        <i class="bi bi-info-circle-fill text-info fs-5"></i>
+                        <div>{{ session('info') }}</div>
+                    </div>
+                @endif
 
                 @if($errors->any())
                     <div class="alert alert-danger border-0 shadow-sm py-2 px-3 mb-4 d-flex align-items-center gap-2" style="font-size: 0.92rem;">
@@ -275,21 +286,32 @@
                         <div class="input-group">
                             <span class="input-group-text border-end-0"><i class="bi bi-person-fill"></i></span>
                             <input type="text" class="form-control border-start-0" id="login" name="login" 
-                                   value="{{ old('login', 'admin') }}" required autofocus 
+                                   value="{{ old('login') }}" required autofocus 
                                    placeholder="Contoh: admin atau nama_pengguna">
                         </div>
                     </div>
 
-                    <div class="mb-4">
+                    <div class="mb-3">
                         <label for="password" class="form-label">Kata Sandi (Password)</label>
                         <div class="input-group">
                             <span class="input-group-text border-end-0"><i class="bi bi-lock-fill"></i></span>
                             <input type="password" class="form-control border-start-0 border-end-0" id="password" 
-                                   name="password" value="password123" required 
+                                   name="password" required 
                                    placeholder="Masukkan kata sandi akun Anda">
                             <button class="btn btn-light border border-start-0 text-muted px-3" type="button" id="togglePassword" title="Lihat/Sembunyikan Kata Sandi">
                                 <i class="bi bi-eye-fill fs-5" id="eyeIcon"></i>
                             </button>
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" name="remember" id="remember" value="1"
+                               {{ (old('_token') ? old('remember') : $isTrustedDevice) ? 'checked' : '' }}>
+                        <label class="form-check-label text-dark fw-medium" for="remember" style="font-size: 0.9rem;">
+                            Ingat Saya / Ingat Perangkat Ini
+                        </label>
+                        <div class="text-muted" style="font-size: 0.78rem;">
+                            Menyimpan akses masuk cepat untuk akun ini pada perangkat yang sedang digunakan.
                         </div>
                     </div>
 
@@ -299,39 +321,49 @@
                     </button>
                 </form>
 
-                <!-- Quick Test Role Helper (Sangat Membantu Evaluasi & Pengujian 12 Jabatan) -->
+                @if($isTrustedDevice)
+                <!-- Akun Tersimpan pada Perangkat Ini -->
                 <div class="mt-4 pt-3 border-top">
-                    <div class="d-flex align-items-center justify-content-between mb-2">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                         <span class="fw-bold text-dark" style="font-size: 0.88rem;">
-                            <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Pilih Cepat Akun Uji Coba (12 Jabatan):
+                            <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Pilih Cepat Akun Tersimpan:
                         </span>
-                        <span class="badge bg-light text-muted border">Password: password123</span>
+                        <form action="{{ route('login.forget-device') }}" method="POST" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.76rem; min-height: 26px;" title="Hapus status perangkat tepercaya">
+                                <i class="bi bi-x-circle me-1"></i>Lupakan Perangkat Ini
+                            </button>
+                        </form>
                     </div>
-                    <div class="d-flex flex-wrap gap-1" style="max-height: 140px; overflow-y: auto;">
-                        <button type="button" class="role-button" onclick="fillLogin('admin')"><i class="bi bi-shield-lock-fill text-success"></i> 1. Admin Sistem</button>
-                        <button type="button" class="role-button" onclick="fillLogin('ketua')"><i class="bi bi-star-fill text-warning"></i> 2. Ketua</button>
-                        <button type="button" class="role-button" onclick="fillLogin('waka1')"><i class="bi bi-award-fill text-primary"></i> 3. Waka 1</button>
-                        <button type="button" class="role-button" onclick="fillLogin('pengumpulan')"><i class="bi bi-wallet2 text-success"></i> 4. Pelaksana Pengumpulan</button>
-                        <button type="button" class="role-button" onclick="fillLogin('perencanaan')"><i class="bi bi-journal-check text-info"></i> 5. Pelaksana Perencanaan</button>
-                        <button type="button" class="role-button" onclick="fillLogin('waka2')"><i class="bi bi-award-fill text-primary"></i> 6. Waka 2</button>
-                        <button type="button" class="role-button" onclick="fillLogin('distribusi')"><i class="bi bi-box2-heart text-danger"></i> 7. Pelaksana Distribusi</button>
-                        <button type="button" class="role-button" onclick="fillLogin('dayaguna')"><i class="bi bi-graph-up-arrow text-success"></i> 8. Pelaksana Dayaguna</button>
-                        <button type="button" class="role-button" onclick="fillLogin('waka3')"><i class="bi bi-award-fill text-primary"></i> 9. Waka 3</button>
-                        <button type="button" class="role-button" onclick="fillLogin('keuangan')"><i class="bi bi-bank text-primary"></i> 10. Pelaksana Keuangan</button>
-                        <button type="button" class="role-button" onclick="fillLogin('laporankeuangan')"><i class="bi bi-file-earmark-spreadsheet text-success"></i> 11. Pelaksana Pelaporan Keuangan</button>
-                        <button type="button" class="role-button" onclick="fillLogin('administrasi')"><i class="bi bi-folder2 text-secondary"></i> 12. Pelaksana Administrasi B4</button>
+                    <div class="d-flex flex-wrap gap-2" style="max-height: 160px; overflow-y: auto;">
+                        @foreach($savedAccounts as $savedUser)
+                            <div class="d-inline-flex align-items-center gap-1">
+                                <form action="{{ route('login.quick') }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <input type="hidden" name="user_id" value="{{ $savedUser->id }}">
+                                    <button type="submit" class="role-button" title="Masuk langsung sebagai {{ $savedUser->name }}">
+                                        <i class="bi bi-person-check-fill text-success"></i>
+                                        <span>{{ $savedUser->name }}</span>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.72rem;">{{ $savedUser->role?->display_name ?? $savedUser->username }}</span>
+                                    </button>
+                                </form>
+                                <form action="{{ route('login.forget-device') }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <input type="hidden" name="user_id" value="{{ $savedUser->id }}">
+                                    <button type="submit" class="btn btn-sm btn-light border text-muted px-2 py-1" style="min-height: 30px; font-size: 0.75rem;" title="Hapus {{ $savedUser->name }} dari perangkat ini">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        @endforeach
                     </div>
                 </div>
+                @endif
             </div>
         </div>
     </div>
 
     <script>
-        function fillLogin(username) {
-            document.getElementById('login').value = username;
-            document.getElementById('password').value = 'password123';
-        }
-
         const toggleBtn = document.getElementById('togglePassword');
         const passInput = document.getElementById('password');
         const eyeIcon = document.getElementById('eyeIcon');

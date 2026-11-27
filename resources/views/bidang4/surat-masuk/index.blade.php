@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Arsip Surat Masuk - SIMBAZ')
+@section('title', 'Arsip Surat Masuk - SIAPZ')
 @section('page_title', 'Bidang 4: Arsip Surat Masuk')
 
 @section('content')

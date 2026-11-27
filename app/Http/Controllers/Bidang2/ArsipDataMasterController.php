@@ -14,6 +14,29 @@ use Illuminate\Http\Request;
 
 class ArsipDataMasterController extends Controller
 {
+    private function resolveBidangCode(?string $scope, ?string $bidang = null): string
+    {
+        $b = strtolower(trim((string) $bidang));
+        if (in_array($b, ['1', 'bidang_1'], true)) return '1';
+        if (in_array($b, ['3', 'bidang_3'], true)) return '3';
+        if (in_array($b, ['4', 'bidang_4'], true)) return '4';
+
+        $s = strtolower(trim((string) $scope));
+        if (str_starts_with($s, 'bidang3') || str_starts_with($s, 'bidang_3')) return '3';
+        if (str_starts_with($s, 'bidang4') || str_starts_with($s, 'bidang_4')) return '4';
+        if (str_starts_with($s, 'bidang1') || str_starts_with($s, 'bidang_1')) return '1';
+
+        return '2';
+    }
+
+    private function authorizeScope(?string $scope, ?string $bidang = null, bool $write = false): void
+    {
+        $user = auth()->user();
+        $code = $this->resolveBidangCode($scope, $bidang);
+        $allowed = $user && $user->is_active && ($write ? $user->canEditBidang($code) : $user->canAccessBidang($code));
+        abort_unless($allowed, 403, "Anda tidak memiliki hak akses untuk " . ($write ? 'mengubah' : 'melihat') . " tabel fleksibel Bidang {$code}.");
+    }
+
     /**
      * Tampilan Arsip Data Master (Fleksibel & Dinamis).
      * Menampilkan data dari Form Input Distribusi/Dayaguna serta tabel impor fleksibel.
@@ -44,6 +67,8 @@ class ArsipDataMasterController extends Controller
         } else {
             $modul = 'pendistribusian';
         }
+
+        $this->authorizeScope($modul, $requestedTable?->bidang, false);
 
         // Ambil daftar tabel impor kustom untuk modul ini
         $customTables = ArsipDataMaster::where('scope', $modul)
@@ -242,6 +267,8 @@ class ArsipDataMasterController extends Controller
             $modul = 'pendistribusian';
         }
 
+        $this->authorizeScope($modul, $customTable?->bidang, false);
+
         if ($customTable) {
             $headers = $customTable->kolom ?? [];
             $dataRows = $customTable->baris()->orderBy('urutan')->get()->map(function ($baris) use ($headers) {
@@ -301,10 +328,12 @@ class ArsipDataMasterController extends Controller
      */
     public function importFlexible(Request $request)
     {
+        $this->authorizeScope($request->input('modul'), $request->input('bidang'), true);
+
         $request->validate([
             'file_excel' => 'required|file|max:15360',
             'nama_tabel' => 'nullable|string|max:150',
-            'modul'      => 'required|in:pendistribusian,pendayagunaan,bidang3_rkat,bidang3_program,bidang3_infak_terikat,bidang3_asnaf',
+            'modul'      => 'required|in:pendistribusian,pendayagunaan,bidang3_rkat,bidang3_program,bidang3_infak_terikat,bidang3_asnaf,bidang4_surat_masuk,bidang4_surat_keluar,bidang4_disposisi,bidang4_dokumen',
         ], [
             'file_excel.required' => 'Berkas Excel/CSV wajib diunggah.',
         ]);
@@ -411,10 +440,12 @@ class ArsipDataMasterController extends Controller
      */
     public function storeManualTable(Request $request)
     {
+        $this->authorizeScope($request->input('modul'), $request->input('bidang'), true);
+
         $request->validate([
             'nama_tabel' => 'required|string|max:150',
             'kolom_raw'  => 'required|string|max:1000',
-            'modul'      => 'required|in:pendistribusian,pendayagunaan,bidang3_rkat,bidang3_program,bidang3_infak_terikat,bidang3_asnaf',
+            'modul'      => 'required|in:pendistribusian,pendayagunaan,bidang3_rkat,bidang3_program,bidang3_infak_terikat,bidang3_asnaf,bidang4_surat_masuk,bidang4_surat_keluar,bidang4_disposisi,bidang4_dokumen',
             'deskripsi'  => 'nullable|string|max:500',
         ]);
 
@@ -452,6 +483,7 @@ class ArsipDataMasterController extends Controller
      */
     public function create()
     {
+        $this->authorizeScope('pendistribusian', '2', true);
         return view('bidang2.data-master.create');
     }
 
@@ -469,6 +501,7 @@ class ArsipDataMasterController extends Controller
      */
     public function show(ArsipDataMaster $dataMaster, Request $request)
     {
+        $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, false);
         $arsip  = $dataMaster->load('creator');
         $kolom  = $arsip->kolom ?? [];
         $search = $request->get('search');
@@ -499,6 +532,7 @@ class ArsipDataMasterController extends Controller
      */
     public function edit(ArsipDataMaster $dataMaster)
     {
+        $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, true);
         $arsip = $dataMaster;
         return view('bidang2.data-master.edit', compact('arsip'));
     }
@@ -508,6 +542,7 @@ class ArsipDataMasterController extends Controller
      */
     public function update(Request $request, ArsipDataMaster $dataMaster)
     {
+        $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, true);
         $arsip = $dataMaster;
         $request->validate([
             'nama_tabel' => 'required|string|max:150',
@@ -535,6 +570,7 @@ class ArsipDataMasterController extends Controller
      */
     public function destroy(Request $request, ArsipDataMaster $dataMaster)
     {
+        $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, true);
         $arsip = $dataMaster;
         $nama  = $arsip->nama_tabel;
         $modul = $arsip->scope ?? 'pendistribusian';
@@ -558,6 +594,7 @@ class ArsipDataMasterController extends Controller
      */
     public function storeBaris(Request $request, ArsipDataMaster $dataMaster)
     {
+        $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, true);
         $arsip = $dataMaster;
         $kolom = $arsip->kolom ?? [];
 
@@ -592,6 +629,7 @@ class ArsipDataMasterController extends Controller
      */
     public function editBaris(ArsipDataMaster $dataMaster, ArsipDataMasterBaris $baris)
     {
+        $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, true);
         $arsip = $dataMaster;
         $kolom = $arsip->kolom ?? [];
         return view('bidang2.data-master.edit-baris', compact('arsip', 'baris', 'kolom'));
@@ -602,6 +640,7 @@ class ArsipDataMasterController extends Controller
      */
     public function updateBaris(Request $request, ArsipDataMaster $dataMaster, ArsipDataMasterBaris $baris)
     {
+        $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, true);
         $arsip = $dataMaster;
         $kolom = $arsip->kolom ?? [];
 
@@ -630,6 +669,7 @@ class ArsipDataMasterController extends Controller
      */
     public function destroyBaris(Request $request, ArsipDataMaster $dataMaster, ArsipDataMasterBaris $baris)
     {
+        $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, true);
         $arsip = $dataMaster;
         $no    = $baris->urutan;
 
@@ -654,6 +694,7 @@ class ArsipDataMasterController extends Controller
      */
     public function exportWord(Request $request, ArsipDataMaster $dataMaster)
     {
+        $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, false);
         $headers = array_merge(['No'], $dataMaster->kolom ?? []);
         $rows = [];
         $barisList = $dataMaster->baris()->orderBy('urutan')->get();
@@ -686,6 +727,7 @@ class ArsipDataMasterController extends Controller
      */
     public function exportBarisWord(Request $request, ArsipDataMaster $dataMaster, ArsipDataMasterBaris $baris)
     {
+        $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, false);
         $fields = [
             ['label' => 'Nama Tabel Arsip', 'value' => $dataMaster->nama_tabel],
             ['label' => 'Nomor Baris', 'value' => '#' . $baris->urutan],
@@ -712,6 +754,7 @@ class ArsipDataMasterController extends Controller
      */
     public function importWord(Request $request)
     {
+        $this->authorizeScope($request->input('modul'), $request->input('bidang'), true);
         $request->validate([
             'file_word'  => 'required|file|mimes:docx|max:20480',
             'nama_tabel' => 'nullable|string|max:150',
@@ -801,6 +844,7 @@ class ArsipDataMasterController extends Controller
      */
     public function importWordRows(Request $request, ArsipDataMaster $dataMaster)
     {
+        $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, true);
         $request->validate([
             'file_word' => 'required|file|mimes:docx|max:20480',
         ]);

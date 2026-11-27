@@ -19,7 +19,7 @@
                         {{ $beranda['judul'] ?? "Assalamu'alaikum, {$user->name}" }}
                     </h3>
                     <p class="mb-0 text-white-50" style="font-size: 0.98rem; max-width: 720px; line-height: 1.6;">
-                        {{ $beranda['deskripsi'] ?? 'Selamat datang di SIMBAZ (Sistem Informasi Manajemen Arsip BAZNAS Kota Gorontalo). Sistem ini difokuskan khusus untuk pengarsipan digital kegiatan dan bantuan yang telah selesai terlaksana.' }}
+                        {{ isset($beranda['deskripsi']) ? str_replace(['SIMBAZ (Sistem Informasi Manajemen Arsip BAZNAS Kota Gorontalo)', 'SIMBAZ'], ['SIAPZ (Sistem Informasi Arsip Penerima dan Penyaluran Zakat) BAZNAS Kota Gorontalo', 'SIAPZ'], $beranda['deskripsi']) : 'Selamat datang di SIAPZ (Sistem Informasi Arsip Penerima dan Penyaluran Zakat) BAZNAS Kota Gorontalo. Sistem ini difokuskan khusus untuk pengarsipan digital kegiatan dan bantuan yang telah selesai terlaksana.' }}
                     </p>
                 </div>
                 <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">

@@ -45,7 +45,7 @@ use App\Http\Controllers\Bidang4\DokumenAdministrasiController;
 
 /*
 |--------------------------------------------------------------------------
-| Web Routes - SIMBAZ BAZNAS Kota Gorontalo
+| Web Routes - SIAPZ BAZNAS Kota Gorontalo
 |--------------------------------------------------------------------------
 */
 
@@ -57,6 +57,8 @@ Route::get('/', function () {
 // Authentication Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/login/quick-login', [AuthController::class, 'quickLogin'])->name('login.quick');
+Route::post('/login/forget-device', [AuthController::class, 'forgetDevice'])->name('login.forget-device');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
@@ -93,7 +95,7 @@ Route::middleware('auth')->group(function () {
     // Pengaturan Sistem (Khusus Admin)
     // -------------------------------------------------------------
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::resource('users', UserController::class);
+        Route::resource('users', UserController::class)->except(['show']);
         Route::resource('categories', CategoryController::class)->except(['create', 'show', 'edit']);
         Route::get('logs', [LogController::class, 'index'])->name('logs.index');
         Route::get('beranda', [BerandaController::class, 'edit'])->name('beranda.edit');
@@ -109,15 +111,15 @@ Route::middleware('auth')->group(function () {
         Route::resource('penerimaan', PenerimaanController::class);
         Route::get('infak/export', [InfakController::class, 'export'])->name('infak.export');
         Route::post('infak/import-flexible', [InfakController::class, 'importFlexible'])->name('infak.import-flexible');
-        Route::resource('infak', InfakController::class);
+        Route::resource('infak', InfakController::class)->except(['show']);
         Route::post('opd/import-flexible', [OpdController::class, 'importFlexible'])->name('opd.import-flexible');
-        Route::resource('opd', OpdController::class);
+        Route::resource('opd', OpdController::class)->except(['show']);
         Route::post('fitrah/import-flexible', [ZakatFitrahController::class, 'importFlexible'])->name('fitrah.import-flexible');
-        Route::resource('fitrah', ZakatFitrahController::class);
+        Route::resource('fitrah', ZakatFitrahController::class)->except(['show']);
         Route::post('muzaki/sync', [MuzakiController::class, 'syncFromAllTablesAction'])->name('muzaki.sync');
         Route::resource('muzaki', MuzakiController::class);
-        Route::resource('konfirmasi', KonfirmasiMuzakiController::class);
-        Route::resource('perencanaan', PerencanaanController::class);
+        Route::resource('konfirmasi', KonfirmasiMuzakiController::class)->except(['show']);
+        Route::resource('perencanaan', PerencanaanController::class)->except(['show']);
         Route::get('pelaporan-pengumpulan', [PelaporanPengumpulanController::class, 'index'])->name('pelaporan-pengumpulan.index');
         Route::get('pelaporan-pengumpulan/{source_type}/{source_id}/konfirmasi', [PelaporanPengumpulanController::class, 'create'])->name('pelaporan-pengumpulan.create');
         Route::post('pelaporan-pengumpulan/{source_type}/{source_id}/konfirmasi', [PelaporanPengumpulanController::class, 'store'])->name('pelaporan-pengumpulan.store');
@@ -194,7 +196,7 @@ Route::middleware('auth')->group(function () {
 
         // Kas & Bank Amil
         Route::post('amil/akun', [AmilController::class, 'storeAkun'])->name('amil.store-akun');
-        Route::resource('amil', AmilController::class);
+        Route::resource('amil', AmilController::class)->except(['show']);
 
         // Laporan Keuangan Komprehensif & Cetak
         Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');

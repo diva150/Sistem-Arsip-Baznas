@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Import Arsip Data Master - SIMBAZ')
+@section('title', 'Import Arsip Data Master - SIAPZ')
 @section('page_title', 'Import Arsip Data Master Baru')
 
 @section('content')

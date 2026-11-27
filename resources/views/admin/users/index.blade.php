@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Pengguna - SIMBAZ')
+@section('title', 'Manajemen Pengguna - SIAPZ')
 @section('page_title', 'Manajemen Pengguna & Hak Akses')
 
 @section('content')
@@ -13,7 +13,7 @@
                     <div class="badge bg-warning text-dark mb-2 px-3 py-1 fw-bold" style="font-size: 0.82rem;">
                         <i class="bi bi-people-fill me-1"></i> Tata Kelola Hak Akses
                     </div>
-                    <h3 class="fw-bold mb-1 text-white">Manajemen Akun Pengguna & Hak Akses SIMBAZ</h3>
+                    <h3 class="fw-bold mb-1 text-white">Manajemen Akun Pengguna & Hak Akses SIAPZ</h3>
                     <p class="mb-0 text-white-50 small">Kelola data amil, penugasan jabatan struktural (12 Jabatan PRD), kredensial akun, dan status keaktifan login.</p>
                 </div>
                 <div class="mt-3 mt-md-0 d-flex gap-2">
@@ -30,7 +30,7 @@
         <i class="bi bi-info-circle-fill"></i>
         <div>
             <strong class="d-block mb-1 text-dark">Petunjuk Manajemen Akun & Hak Akses:</strong>
-            <span>Halaman ini digunakan oleh Administrator untuk mengelola seluruh akun pengguna SIMBAZ. Setiap akun dihubungkan dengan 1 dari 12 jabatan resmi BAZNAS (Ketua, Waka I–IV, Staf Pelaksana B1–B4, Staf Keuangan/Akuntansi, dan Admin). Jabatan menentukan menu dan wewenang penginputan data secara otomatis. Anda dapat menonaktifkan akun sewaktu-waktu jika amil mutasi atau purnatugas.</span>
+            <span>Halaman ini digunakan oleh Administrator untuk mengelola seluruh akun pengguna SIAPZ. Setiap akun dihubungkan dengan 1 dari 12 jabatan resmi BAZNAS (Ketua, Waka I–IV, Staf Pelaksana B1–B4, Staf Keuangan/Akuntansi, dan Admin). Jabatan menentukan menu dan wewenang penginputan data secara otomatis. Anda dapat menonaktifkan akun sewaktu-waktu jika amil mutasi atau purnatugas.</span>
         </div>
     </div>
 

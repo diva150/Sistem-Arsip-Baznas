@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Arsip Surat Pertanggungjawaban (SPJ) - SIMBAZ')
+@section('title', 'Arsip Surat Pertanggungjawaban (SPJ) - SIAPZ')
 @section('page_title', 'Bidang 2: Arsip Surat Pertanggungjawaban (SPJ)')
 
 @section('content')
