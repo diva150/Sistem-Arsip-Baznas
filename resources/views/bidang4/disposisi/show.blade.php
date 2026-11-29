@@ -108,7 +108,7 @@
                         <i class="bi bi-file-earmark-pdf text-danger me-2"></i>Scan Lembar Fisik Disposisi
                     </h6>
                     @if($disposisi->file_lembar_disposisi)
-                        <a href="{{ asset('storage/' . $disposisi->file_lembar_disposisi) }}" target="_blank" class="btn btn-sm btn-baznas">
+                        <a href="{{ route('arsip.file', ['path' => $disposisi->file_lembar_disposisi]) }}" target="_blank" class="btn btn-sm btn-baznas">
                             <i class="bi bi-download me-1"></i> Unduh Lembar
                         </a>
                     @endif
@@ -117,13 +117,13 @@
                     @if($disposisi->file_lembar_disposisi)
                         @php $ext = strtolower(pathinfo($disposisi->file_lembar_disposisi, PATHINFO_EXTENSION)); @endphp
                         @if(in_array($ext, ['jpg', 'jpeg', 'png']))
-                            <img src="{{ asset('storage/' . $disposisi->file_lembar_disposisi) }}" alt="Lembar Disposisi" class="img-fluid rounded border shadow-sm" style="max-height: 600px;">
+                            <img src="{{ route('arsip.file', ['path' => $disposisi->file_lembar_disposisi]) }}" alt="Lembar Disposisi" class="img-fluid rounded border shadow-sm" style="max-height: 600px;">
                         @elseif($ext === 'pdf')
-                            <iframe src="{{ asset('storage/' . $disposisi->file_lembar_disposisi) }}" class="w-100 rounded border" style="height: 600px;"></iframe>
+                            <iframe src="{{ route('arsip.file', ['path' => $disposisi->file_lembar_disposisi]) }}" class="w-100 rounded border" style="height: 600px;"></iframe>
                         @else
                             <div class="py-5 text-muted">
                                 <i class="bi bi-file-earmark-word fs-1 text-primary d-block mb-2"></i>
-                                <a href="{{ asset('storage/' . $disposisi->file_lembar_disposisi) }}" class="btn btn-outline-primary btn-sm">
+                                <a href="{{ route('arsip.file', ['path' => $disposisi->file_lembar_disposisi]) }}" class="btn btn-outline-primary btn-sm">
                                     <i class="bi bi-download me-1"></i> Unduh Lembar Disposisi
                                 </a>
                             </div>

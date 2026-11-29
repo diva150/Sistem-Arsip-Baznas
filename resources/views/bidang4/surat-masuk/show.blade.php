@@ -132,7 +132,7 @@
                                     </div>
                                 </div>
                                 @if($d->file_lembar_disposisi)
-                                    <a href="{{ asset('storage/' . $d->file_lembar_disposisi) }}" target="_blank" class="btn btn-sm btn-outline-warning flex-shrink-0">
+                                    <a href="{{ route('arsip.file', ['path' => $d->file_lembar_disposisi]) }}" target="_blank" class="btn btn-sm btn-outline-warning flex-shrink-0">
                                         <i class="bi bi-eye me-1"></i>Scan
                                     </a>
                                 @endif
@@ -154,7 +154,7 @@
                         <i class="bi bi-file-earmark-pdf text-danger me-2"></i>Pratinjau Berkas Digital
                     </h6>
                     @if($surat_masuk->file_surat)
-                        <a href="{{ asset('storage/' . $surat_masuk->file_surat) }}" target="_blank" class="btn btn-sm btn-baznas">
+                        <a href="{{ route('arsip.file', ['path' => $surat_masuk->file_surat]) }}" target="_blank" class="btn btn-sm btn-baznas">
                             <i class="bi bi-download me-1"></i> Unduh Berkas
                         </a>
                     @endif
@@ -163,14 +163,14 @@
                     @if($surat_masuk->file_surat)
                         @php $ext = strtolower(pathinfo($surat_masuk->file_surat, PATHINFO_EXTENSION)); @endphp
                         @if(in_array($ext, ['jpg', 'jpeg', 'png']))
-                            <img src="{{ asset('storage/' . $surat_masuk->file_surat) }}" alt="Surat Masuk" class="img-fluid rounded border shadow-sm" style="max-height: 560px;">
+                            <img src="{{ route('arsip.file', ['path' => $surat_masuk->file_surat]) }}" alt="Surat Masuk" class="img-fluid rounded border shadow-sm" style="max-height: 560px;">
                         @elseif($ext === 'pdf')
-                            <iframe src="{{ asset('storage/' . $surat_masuk->file_surat) }}" class="w-100 rounded border" style="height: 560px;"></iframe>
+                            <iframe src="{{ route('arsip.file', ['path' => $surat_masuk->file_surat]) }}" class="w-100 rounded border" style="height: 560px;"></iframe>
                         @else
                             <div class="py-5 text-muted">
                                 <i class="bi bi-file-earmark-word fs-1 text-primary d-block mb-2"></i>
                                 Dokumen berformat <strong>.{{ $ext }}</strong><br>
-                                <a href="{{ asset('storage/' . $surat_masuk->file_surat) }}" class="btn btn-outline-primary btn-sm mt-3">
+                                <a href="{{ route('arsip.file', ['path' => $surat_masuk->file_surat]) }}" class="btn btn-outline-primary btn-sm mt-3">
                                     <i class="bi bi-download me-1"></i> Unduh untuk Membuka
                                 </a>
                             </div>

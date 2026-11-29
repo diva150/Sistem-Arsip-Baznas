@@ -52,7 +52,7 @@
                         <label class="form-label small fw-semibold">Ganti File Dokumen (Kosongkan jika tidak diganti)</label>
                         @if($perencanaan->file_dokumen)
                             <div class="mb-1">
-                                <a href="{{ asset('storage/' . $perencanaan->file_dokumen) }}" target="_blank" class="small text-success">
+                                <a href="{{ route('arsip.file', ['path' => $perencanaan->file_dokumen]) }}" target="_blank" class="small text-success">
                                     <i class="bi bi-file-earmark-check"></i> File tersimpan saat ini
                                 </a>
                             </div>

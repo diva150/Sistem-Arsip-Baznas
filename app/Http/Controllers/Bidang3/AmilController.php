@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Bidang3;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\MasterAkunAmil;
@@ -92,7 +93,7 @@ class AmilController extends Controller
         if ($request->hasFile('file_bukti')) {
             $file = $request->file('file_bukti');
             $filename = 'BUKTI_AMIL_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_bukti'] = $file->storeAs('arsip/bidang3/amil', $filename, 'public');
+            $data['file_bukti'] = $file->storeAs('arsip/bidang3/amil', $filename, ArsipFileController::DISK);
         }
 
         $data['created_by'] = Auth::id();
@@ -129,12 +130,10 @@ class AmilController extends Controller
         ]);
 
         if ($request->hasFile('file_bukti')) {
-            if ($amil->file_bukti && Storage::disk('public')->exists($amil->file_bukti)) {
-                Storage::disk('public')->delete($amil->file_bukti);
-            }
+            ArsipFileController::delete($amil->file_bukti);
             $file = $request->file('file_bukti');
             $filename = 'BUKTI_AMIL_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_bukti'] = $file->storeAs('arsip/bidang3/amil', $filename, 'public');
+            $data['file_bukti'] = $file->storeAs('arsip/bidang3/amil', $filename, ArsipFileController::DISK);
         }
 
         $amil->update($data);
@@ -154,9 +153,7 @@ class AmilController extends Controller
         $desk = $amil->deskripsi;
         $id = $amil->id;
 
-        if ($amil->file_bukti && Storage::disk('public')->exists($amil->file_bukti)) {
-            Storage::disk('public')->delete($amil->file_bukti);
-        }
+        ArsipFileController::delete($amil->file_bukti);
 
         $amil->delete();
 

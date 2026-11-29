@@ -172,7 +172,7 @@
                                                 $isDocx = in_array($ext, ['doc', 'docx']);
                                                 $isPdf = $ext === 'pdf';
                                             @endphp
-                                            <a href="{{ asset('storage/' . $d->file_lembar_disposisi) }}" target="_blank" class="btn btn-sm {{ $isDocx ? 'btn-outline-primary' : ($isPdf ? 'btn-outline-danger' : 'btn-outline-success') }} px-2 py-0 shadow-sm fw-semibold text-dark" title="Unduh / Buka Berkas Disposisi">
+                                            <a href="{{ route('arsip.file', ['path' => $d->file_lembar_disposisi]) }}" target="_blank" class="btn btn-sm {{ $isDocx ? 'btn-outline-primary' : ($isPdf ? 'btn-outline-danger' : 'btn-outline-success') }} px-2 py-0 shadow-sm fw-semibold text-dark" title="Unduh / Buka Berkas Disposisi">
                                                 @if($isDocx)
                                                     <i class="bi bi-file-earmark-word-fill me-1 text-primary"></i> Word
                                                 @elseif($isPdf)

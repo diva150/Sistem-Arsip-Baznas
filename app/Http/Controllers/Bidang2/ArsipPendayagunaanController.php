@@ -2,19 +2,25 @@
 
 namespace App\Http\Controllers\Bidang2;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\ArsipPendayagunaan;
 use App\Models\MasterCategory;
 use App\Models\ActivityLog;
 use App\Models\ArsipLampiranFile;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 
 class ArsipPendayagunaanController extends Controller
 {
     public function index(Request $request)
     {
-        return redirect()->route('bidang2.data-master.index', array_merge(['modul' => 'pendayagunaan'], $request->all()));
+        $params = array_merge(['modul' => 'pendayagunaan'], $request->all());
+        if ($request->filled('status_proposal') && !$request->filled('table_id')) {
+            $params['table_id'] = 'form_input';
+        }
+
+        return redirect()->route('bidang2.data-master.index', $params);
     }
 
     public function create(Request $request)
@@ -62,13 +68,13 @@ class ArsipPendayagunaanController extends Controller
         if ($request->hasFile('file_dokumen')) {
             $file = $request->file('file_dokumen');
             $filename = 'DOC_PDY_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_dokumen'] = $file->storeAs('arsip/bidang2/pendayagunaan', $filename, 'public');
+            $data['file_dokumen'] = $file->storeAs('arsip/bidang2/pendayagunaan', $filename, ArsipFileController::DISK);
         }
 
         if ($request->hasFile('file_foto_usaha')) {
             $file = $request->file('file_foto_usaha');
             $filename = 'FOTO_USAHA_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_foto_usaha'] = $file->storeAs('arsip/bidang2/foto', $filename, 'public');
+            $data['file_foto_usaha'] = $file->storeAs('arsip/bidang2/foto', $filename, ArsipFileController::DISK);
         }
 
         $arsip = ArsipPendayagunaan::create($data);
@@ -135,21 +141,17 @@ class ArsipPendayagunaanController extends Controller
         ]);
 
         if ($request->hasFile('file_dokumen')) {
-            if ($arsip->file_dokumen && Storage::disk('public')->exists($arsip->file_dokumen)) {
-                Storage::disk('public')->delete($arsip->file_dokumen);
-            }
+            ArsipFileController::delete($arsip->file_dokumen);
             $file = $request->file('file_dokumen');
             $filename = 'DOC_PDY_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_dokumen'] = $file->storeAs('arsip/bidang2/pendayagunaan', $filename, 'public');
+            $data['file_dokumen'] = $file->storeAs('arsip/bidang2/pendayagunaan', $filename, ArsipFileController::DISK);
         }
 
         if ($request->hasFile('file_foto_usaha')) {
-            if ($arsip->file_foto_usaha && Storage::disk('public')->exists($arsip->file_foto_usaha)) {
-                Storage::disk('public')->delete($arsip->file_foto_usaha);
-            }
+            ArsipFileController::delete($arsip->file_foto_usaha);
             $file = $request->file('file_foto_usaha');
             $filename = 'FOTO_USAHA_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_foto_usaha'] = $file->storeAs('arsip/bidang2/foto', $filename, 'public');
+            $data['file_foto_usaha'] = $file->storeAs('arsip/bidang2/foto', $filename, ArsipFileController::DISK);
         }
 
         $arsip->update($data);
@@ -169,17 +171,26 @@ class ArsipPendayagunaanController extends Controller
     {
         $arsip = $pendayagunaan;
         $no = $arsip->nomor_arsip;
+        $arsipId = (string) $arsip->id;
 
-        if ($arsip->file_dokumen && Storage::disk('public')->exists($arsip->file_dokumen)) {
-            Storage::disk('public')->delete($arsip->file_dokumen);
-        }
-        if ($arsip->file_foto_usaha && Storage::disk('public')->exists($arsip->file_foto_usaha)) {
-            Storage::disk('public')->delete($arsip->file_foto_usaha);
-        }
+        DB::transaction(function () use ($arsip) {
+            $filesToDelete = array_filter([$arsip->file_dokumen, $arsip->file_foto_usaha]);
+            $lampiran = ArsipLampiranFile::whereIn('parent_type', ['pendayagunaan', 'spj_word_dayaguna', 'word_pendayagunaan'])
+                ->where('parent_id', $arsip->id);
+            foreach ((clone $lampiran)->pluck('file_path')->filter() as $p) {
+                $filesToDelete[] = $p;
+            }
+            $lampiran->delete();
+            $arsip->delete();
 
-        $arsip->delete();
+            DB::afterCommit(static function () use ($filesToDelete): void {
+                foreach ($filesToDelete as $filePath) {
+                    ArsipFileController::delete($filePath);
+                }
+            });
+        });
 
-        ActivityLog::record('delete', 'bidang_2', (string) $arsip->id, "Menghapus arsip pendayagunaan No. {$no}");
+        ActivityLog::record('delete', 'bidang_2', $arsipId, "Menghapus arsip pendayagunaan No. {$no}");
 
         return redirect()->route('bidang2.data-master.index', ['modul' => 'pendayagunaan'])->with('success', 'Arsip pendayagunaan berhasil dihapus.');
     }

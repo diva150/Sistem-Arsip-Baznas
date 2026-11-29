@@ -78,7 +78,7 @@
                                 <input type="file" name="file_surat" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
                                 @if($surat_keluar->file_surat)
                                     <div class="form-text small mt-1">
-                                        File saat ini: <a href="{{ asset('storage/' . $surat_keluar->file_surat) }}" target="_blank">Lihat Dokumen</a>
+                                        File saat ini: <a href="{{ route('arsip.file', ['path' => $surat_keluar->file_surat]) }}" target="_blank">Lihat Dokumen</a>
                                     </div>
                                 @endif
                             </div>

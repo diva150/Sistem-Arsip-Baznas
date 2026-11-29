@@ -74,7 +74,7 @@
                         <label class="form-label small fw-semibold">Ganti Berkas Bukti (Kosongkan jika tidak diganti)</label>
                         @if($penerimaan->file_bukti)
                             <div class="mb-2">
-                                <a href="{{ asset('storage/' . $penerimaan->file_bukti) }}" target="_blank" class="badge bg-light text-success border text-decoration-none p-2">
+                                <a href="{{ route('arsip.file', ['path' => $penerimaan->file_bukti]) }}" target="_blank" class="badge bg-light text-success border text-decoration-none p-2">
                                     <i class="bi bi-file-earmark-check me-1"></i>Berkas saat ini tersimpan (Klik untuk melihat)
                                 </a>
                             </div>

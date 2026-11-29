@@ -77,7 +77,7 @@
                             <input type="file" name="file_lembar_disposisi" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
                             @if($disposisi->file_lembar_disposisi)
                                 <div class="form-text small mt-1">
-                                    File saat ini: <a href="{{ asset('storage/' . $disposisi->file_lembar_disposisi) }}" target="_blank">Lihat Scan</a>
+                                    File saat ini: <a href="{{ route('arsip.file', ['path' => $disposisi->file_lembar_disposisi]) }}" target="_blank">Lihat Scan</a>
                                 </div>
                             @endif
                         </div>

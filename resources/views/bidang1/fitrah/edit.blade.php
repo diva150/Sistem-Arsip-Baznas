@@ -92,7 +92,7 @@
                         <label class="form-label small fw-semibold">Ganti Berkas Pendukung (Opsional)</label>
                         @if($fitrah->file_bukti)
                             <div class="mb-1">
-                                <a href="{{ asset('storage/' . $fitrah->file_bukti) }}" target="_blank" class="small text-success">
+                                <a href="{{ route('arsip.file', ['path' => $fitrah->file_bukti]) }}" target="_blank" class="small text-success">
                                     <i class="bi bi-file-earmark-check"></i> Berkas tersimpan saat ini
                                 </a>
                             </div>

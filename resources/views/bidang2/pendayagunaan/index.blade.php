@@ -200,7 +200,7 @@
                                 <td class="text-center py-3 fw-bold">{{ $row->jumlah_penerima }}</td>
                                 <td class="text-center py-3">
                                     @if($row->file_foto_usaha)
-                                        <a href="{{ asset('storage/' . $row->file_foto_usaha) }}" target="_blank" class="btn btn-sm btn-outline-info px-2 py-1 shadow-sm" title="Lihat Foto Usaha / Ternak">
+                                        <a href="{{ route('arsip.file', ['path' => $row->file_foto_usaha]) }}" target="_blank" class="btn btn-sm btn-outline-info px-2 py-1 shadow-sm" title="Lihat Foto Usaha / Ternak">
                                             <i class="bi bi-image"></i>
                                         </a>
                                     @else

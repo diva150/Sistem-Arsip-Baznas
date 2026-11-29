@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Bidang4;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\ArsipDisposisi;
@@ -82,7 +83,7 @@ class DisposisiController extends Controller
         if ($request->hasFile('file_lembar_disposisi')) {
             $file = $request->file('file_lembar_disposisi');
             $filename = 'DISP_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_lembar_disposisi'] = $file->storeAs('arsip/bidang4/disposisi', $filename, 'public');
+            $data['file_lembar_disposisi'] = $file->storeAs('arsip/bidang4/disposisi', $filename, ArsipFileController::DISK);
         }
 
         $data['created_by'] = Auth::id();
@@ -129,12 +130,10 @@ class DisposisiController extends Controller
         $data['link_google_drive'] = WordTableHelper::normalizeUrl($data['link_google_drive'] ?? null);
 
         if ($request->hasFile('file_lembar_disposisi')) {
-            if ($disposisi->file_lembar_disposisi && Storage::disk('public')->exists($disposisi->file_lembar_disposisi)) {
-                Storage::disk('public')->delete($disposisi->file_lembar_disposisi);
-            }
+            ArsipFileController::delete($disposisi->file_lembar_disposisi);
             $file = $request->file('file_lembar_disposisi');
             $filename = 'DISP_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_lembar_disposisi'] = $file->storeAs('arsip/bidang4/disposisi', $filename, 'public');
+            $data['file_lembar_disposisi'] = $file->storeAs('arsip/bidang4/disposisi', $filename, ArsipFileController::DISK);
         }
 
         $disposisi->update($data);
@@ -155,9 +154,7 @@ class DisposisiController extends Controller
         $no = $disposisi->nomor_surat_rujukan;
         $id = $disposisi->id;
 
-        if ($disposisi->file_lembar_disposisi && Storage::disk('public')->exists($disposisi->file_lembar_disposisi)) {
-            Storage::disk('public')->delete($disposisi->file_lembar_disposisi);
-        }
+        ArsipFileController::delete($disposisi->file_lembar_disposisi);
 
         $disposisi->delete();
 
@@ -278,7 +275,7 @@ class DisposisiController extends Controller
 
         $pemberiClean = $pemberi ? preg_replace('/[^a-zA-Z0-9_-]/', '_', $pemberi) . '_' : '';
         $filename = 'Arsip_Disposisi_' . $pemberiClean . $tahun . '.xlsx';
-        $tempPath = tempnam(sys_get_temp_dir(), 'disp_xlsx_') . '.xlsx';
+        $tempPath = tempnam(sys_get_temp_dir(), 'disp_xlsx_');
         Xlsx::write($headers, $rows, $tempPath);
 
         ActivityLog::record('export', 'bidang_4', null, "Mengekspor arsip lembar disposisi Tahun {$tahun} ke Excel");
@@ -305,8 +302,8 @@ class DisposisiController extends Controller
         }
 
         $filename = 'DISP_WORD_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-        $storedPath = $file->storeAs('arsip/bidang4/disposisi', $filename, 'public');
-        $fullPath = storage_path('app/public/' . $storedPath);
+        $storedPath = $file->storeAs('arsip/bidang4/disposisi', $filename, ArsipFileController::DISK);
+        $fullPath = Storage::disk(ArsipFileController::DISK)->path($storedPath);
 
         $parsedRecords = [];
         if ($ext === 'docx') {
@@ -404,7 +401,7 @@ class DisposisiController extends Controller
 
         $dom = new \DOMDocument();
         libxml_use_internal_errors(true);
-        $dom->loadXML($xmlContent, LIBXML_NOENT | LIBXML_XINCLUDE | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $dom->loadXML($xmlContent, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         libxml_clear_errors();
 
         $xpath = new \DOMXPath($dom);

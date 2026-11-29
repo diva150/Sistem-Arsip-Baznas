@@ -27,6 +27,15 @@ class DashboardController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
+        if (!$user || !$user->is_active) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->withErrors([
+                'login' => 'Akun Anda tidak aktif. Silakan hubungi Administrator.',
+            ]);
+        }
         $role = $user->role?->name ?? 'user';
 
         $tahun = (int) $request->get('tahun', date('Y'));
@@ -42,17 +51,20 @@ class DashboardController extends Controller
         $totalInfakTerikat = (float) (clone $qPenerimaan)->sum('jumlah_infak_terikat');
         $totalPengumpulan = (float) (clone $qPenerimaan)->sum('total_penerimaan');
 
-        $totalZakatFitrahUang = (float) PenerimaanZakatFitrah::where('tahun_masehi', $tahun)->sum('nominal_uang');
-        $totalZakatFitrahBeras = (float) PenerimaanZakatFitrah::where('tahun_masehi', $tahun)->sum('jumlah_beras_kg');
-        $totalJiwaFitrah = (int) PenerimaanZakatFitrah::where('tahun_masehi', $tahun)->sum('jumlah_jiwa');
+        $qFitrah = PenerimaanZakatFitrah::whereYear('tanggal', $tahun);
+        if ($bulan) {
+            $qFitrah->whereMonth('tanggal', $bulan);
+        }
+        $totalZakatFitrahUang = (float) (clone $qFitrah)->sum('nominal_uang');
+        $totalZakatFitrahBeras = (float) (clone $qFitrah)->sum('jumlah_beras_kg');
+        $totalJiwaFitrah = (int) (clone $qFitrah)->sum('jumlah_jiwa');
         $totalMuzaki = Muzaki::count();
         $recentPenerimaan = PenerimaanPengumpulan::latest('tanggal_penerimaan')->take(5)->get();
 
-        // Metrik Bidang 2 (Kegiatan Selesai)
-        $qDistribusi = ArsipPendistribusian::where('status_proposal', 'selesai')->whereYear('tanggal_penyaluran', $tahun);
+        // Metrik Bidang 2 (Selaras dengan Laporan Bidang 3: selesai + RLHB)
+        $qDistribusi = ArsipPendistribusian::forBidang3($tahun, $bulan);
         $qDayaguna = ArsipPendayagunaan::where('status_proposal', 'selesai')->whereYear('tanggal_penyerahan', $tahun);
         if ($bulan) {
-            $qDistribusi->whereMonth('tanggal_penyaluran', $bulan);
             $qDayaguna->whereMonth('tanggal_penyerahan', $bulan);
         }
         $totalAnggaranDistribusi = (float) (clone $qDistribusi)->sum('total_anggaran');
@@ -82,9 +94,18 @@ class DashboardController extends Controller
         $targetZis = $rkat ? ($rkat->target_zakat_maal + $rkat->target_infak_sedekah + $rkat->target_infak_terikat) : 0;
         $targetPenyaluran = $rkat ? ($rkat->target_kemanusiaan + $rkat->target_pendidikan + $rkat->target_kesehatan + $rkat->target_ekonomi + $rkat->target_dakwah) : 0;
 
-        $totalDebitAmil = (float) TransaksiAmil::whereYear('tanggal', $tahun)->where('jenis_transaksi', 'debit')->sum('nominal');
-        $totalKreditAmil = (float) TransaksiAmil::whereYear('tanggal', $tahun)->where('jenis_transaksi', 'kredit')->sum('nominal');
-        $saldoKasAmil = MasterAkunAmil::sum('saldo_awal') + $totalDebitAmil - $totalKreditAmil;
+        $qAmil = TransaksiAmil::whereYear('tanggal', $tahun);
+        if ($bulan) {
+            $qAmil->whereMonth('tanggal', $bulan);
+        }
+        $totalDebitAmil = (float) (clone $qAmil)->where('jenis_transaksi', 'debit')->sum('nominal');
+        $totalKreditAmil = (float) (clone $qAmil)->where('jenis_transaksi', 'kredit')->sum('nominal');
+
+        // Saldo kas amil kumulatif aktif (selaras dengan AmilController)
+        $activeAkunIds = MasterAkunAmil::where('is_active', true)->pluck('id');
+        $allDebitAmil = (float) TransaksiAmil::whereIn('master_akun_amil_id', $activeAkunIds)->where('jenis_transaksi', 'debit')->sum('nominal');
+        $allKreditAmil = (float) TransaksiAmil::whereIn('master_akun_amil_id', $activeAkunIds)->where('jenis_transaksi', 'kredit')->sum('nominal');
+        $saldoKasAmil = (float) MasterAkunAmil::where('is_active', true)->sum('saldo_awal') + $allDebitAmil - $allKreditAmil;
 
         // Metrik Bidang 4 (Administrasi & Surat)
         $totalSuratMasuk = ArsipSuratMasuk::whereYear('tanggal_surat', $tahun)->count();

@@ -141,7 +141,7 @@ class MuzakiController extends Controller
                     ]);
                 } else {
                     // Masukkan ke penerimaan_pengumpulan (ZIS Bulanan)
-                    $nomorBukti = 'B1-ZIS-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4));
+                    $nomorBukti = 'B1-ZIS-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(4)));
                     $penerimaan = PenerimaanPengumpulan::create([
                         'tanggal_penerimaan'   => now()->toDateString(),
                         'nomor_bukti'          => $nomorBukti,
@@ -312,7 +312,7 @@ class MuzakiController extends Controller
         foreach ($konfirmasis as $k) {
             if ($k->muzaki && !$k->muzaki->kegiatan_rkat) {
                 $k->muzaki->kegiatan_rkat = 'maal_perorangan';
-                $k->muzaki->via = $k->metode_pembayaran ?: 'tunai';
+                $k->muzaki->via = $k->muzaki->via ?: 'tunai';
                 $k->muzaki->sumber_data = 'zis_bulanan';
                 $k->muzaki->save();
             }

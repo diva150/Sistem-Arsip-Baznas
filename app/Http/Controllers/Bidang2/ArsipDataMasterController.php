@@ -14,25 +14,90 @@ use Illuminate\Http\Request;
 
 class ArsipDataMasterController extends Controller
 {
-    private function resolveBidangCode(?string $scope, ?string $bidang = null): string
-    {
-        $b = strtolower(trim((string) $bidang));
-        if (in_array($b, ['1', 'bidang_1'], true)) return '1';
-        if (in_array($b, ['3', 'bidang_3'], true)) return '3';
-        if (in_array($b, ['4', 'bidang_4'], true)) return '4';
+    private const ALLOWED_MODULS = [
+        'pendistribusian',
+        'pendayagunaan',
+        'bidang3_rkat',
+        'bidang3_program',
+        'bidang3_infak_terikat',
+        'bidang3_asnaf',
+        'bidang4_surat_masuk',
+        'bidang4_surat_keluar',
+        'bidang4_disposisi',
+        'bidang4_dokumen',
+    ];
 
+    public static function resolveBidangCode(?string $scope, ?string $bidang = null): string
+    {
         $s = strtolower(trim((string) $scope));
-        if (str_starts_with($s, 'bidang3') || str_starts_with($s, 'bidang_3')) return '3';
-        if (str_starts_with($s, 'bidang4') || str_starts_with($s, 'bidang_4')) return '4';
-        if (str_starts_with($s, 'bidang1') || str_starts_with($s, 'bidang_1')) return '1';
+        if ($s !== '') {
+            if (str_starts_with($s, 'bidang1') || str_starts_with($s, 'bidang_1')) {
+                return '1';
+            }
+            if (str_starts_with($s, 'bidang3') || str_starts_with($s, 'bidang_3')) {
+                return '3';
+            }
+            if (str_starts_with($s, 'bidang4') || str_starts_with($s, 'bidang_4')) {
+                return '4';
+            }
+            if (
+                in_array($s, ['pendistribusian', 'pendayagunaan'], true)
+                || str_starts_with($s, 'bidang2')
+                || str_starts_with($s, 'bidang_2')
+                || str_starts_with($s, 'berkas_program_')
+            ) {
+                return '2';
+            }
+        }
+
+        $b = strtolower(trim((string) $bidang));
+        if (in_array($b, ['1', 'bidang_1'], true)) {
+            return '1';
+        }
+        if (in_array($b, ['3', 'bidang_3'], true)) {
+            return '3';
+        }
+        if (in_array($b, ['4', 'bidang_4'], true)) {
+            return '4';
+        }
 
         return '2';
+    }
+
+    public static function safeRedirect(?string $url, ?string $allowedHost = null): ?string
+    {
+        $url = trim((string) $url);
+        if ($url === '' || str_contains($url, '\\') || preg_match('/[\x00-\x1F\x7F]/', $url)) {
+            return null;
+        }
+
+        if (str_starts_with($url, '/')) {
+            return !str_starts_with($url, '//') ? $url : null;
+        }
+
+        $parsed = parse_url($url);
+        if (!is_array($parsed)) {
+            return null;
+        }
+
+        $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+        $host = strtolower((string) ($parsed['host'] ?? ''));
+        if (!in_array($scheme, ['http', 'https'], true) || $host === '' || isset($parsed['user']) || isset($parsed['pass'])) {
+            return null;
+        }
+
+        $expectedHost = strtolower((string) ($allowedHost ?? request()->getHost()));
+        if ($expectedHost === '' || $host !== $expectedHost) {
+            return null;
+        }
+
+        return $url;
     }
 
     private function authorizeScope(?string $scope, ?string $bidang = null, bool $write = false): void
     {
         $user = auth()->user();
-        $code = $this->resolveBidangCode($scope, $bidang);
+        $code = self::resolveBidangCode($scope, $bidang);
         $allowed = $user && $user->is_active && ($write ? $user->canEditBidang($code) : $user->canAccessBidang($code));
         abort_unless($allowed, 403, "Anda tidak memiliki hak akses untuk " . ($write ? 'mengubah' : 'melihat') . " tabel fleksibel Bidang {$code}.");
     }
@@ -93,7 +158,7 @@ class ArsipDataMasterController extends Controller
         $search = $request->get('search');
         $tahun  = $request->get('tahun');
         $bulan  = $request->get('bulan');
-        $status = $request->get('status');
+        $status = $request->get('status') ?: $request->get('status_proposal');
 
         if ($activeCustomTable) {
             // Kolom menyesuaikan 100% dengan file Excel yang diimpor
@@ -116,26 +181,13 @@ class ArsipDataMasterController extends Controller
                 }
             }
 
-            $columnFilterOptions = [];
-            // Siapkan opsi dropdown filter untuk kolom yang memiliki variasi nilai tertentu (<= 40 opsi)
-            $allRowsData = $activeCustomTable->baris()->get(['data']);
-            foreach ($columns as $c) {
-                $uniqueVals = $allRowsData->map(fn($b) => trim((string)($b->data[$c] ?? '')))
-                    ->filter(fn($v) => $v !== '')
-                    ->unique()
-                    ->sort()
-                    ->values();
-                if ($uniqueVals->count() > 1 && $uniqueVals->count() <= 40) {
-                    $columnFilterOptions[$c] = $uniqueVals->all();
-                }
-            }
-
             $rows = $query->paginate(20)->withQueryString();
             $totalAnggaran = 0;
         } else {
             // ==========================================
             // KASUS 2: DATA DARI FORM INPUT (DISTRIBUSI / DAYAGUNA)
             // ==========================================
+            $this->authorizeScope('pendistribusian', '2', false);
             if ($modul === 'pendistribusian') {
                 $tableTitle = 'Data Form Input Distribusi';
                 $columns = [
@@ -278,6 +330,7 @@ class ArsipDataMasterController extends Controller
             })->all();
             $filename = 'Arsip_' . str_replace(' ', '_', $customTable->nama_tabel) . '_' . date('Ymd_His') . '.xlsx';
         } else {
+            $this->authorizeScope('pendistribusian', '2', false);
             if ($modul === 'pendistribusian') {
                 $headers = ['No. Arsip', 'Tanggal Kegiatan', 'Status Proposal', 'Nama Kegiatan', 'Program RKAT', 'Asnaf', 'Penerima / Kelompok', 'Jml Jiwa/KK', 'Lokasi', 'Total Anggaran'];
                 $dataRows = ArsipPendistribusian::latest('tanggal_kegiatan')->get()->map(function ($r) {
@@ -328,12 +381,12 @@ class ArsipDataMasterController extends Controller
      */
     public function importFlexible(Request $request)
     {
-        $this->authorizeScope($request->input('modul'), $request->input('bidang'), true);
+        $this->authorizeScope($request->input('modul'), null, true);
 
         $request->validate([
             'file_excel' => 'required|file|max:15360',
             'nama_tabel' => 'nullable|string|max:150',
-            'modul'      => 'required|in:pendistribusian,pendayagunaan,bidang3_rkat,bidang3_program,bidang3_infak_terikat,bidang3_asnaf,bidang4_surat_masuk,bidang4_surat_keluar,bidang4_disposisi,bidang4_dokumen',
+            'modul'      => 'required|in:' . implode(',', self::ALLOWED_MODULS),
         ], [
             'file_excel.required' => 'Berkas Excel/CSV wajib diunggah.',
         ]);
@@ -387,7 +440,7 @@ class ArsipDataMasterController extends Controller
         $dataRows = array_slice($rows, 1);
 
         $modulScope = $request->input('modul');
-        $bidangKode = $request->input('bidang', str_starts_with($modulScope, 'bidang3_') ? '3' : '2');
+        $bidangKode = self::resolveBidangCode($modulScope);
 
         $arsip = ArsipDataMaster::create([
             'nama_tabel'         => $namaTabel,
@@ -425,8 +478,8 @@ class ArsipDataMasterController extends Controller
         ActivityLog::record('create', 'bidang_' . $bidangKode, (string) $arsip->id,
             "Import fleksibel Arsip Data Master [{$arsip->nama_tabel}] ({$arsip->jumlah_baris} baris)");
 
-        if ($request->filled('redirect_to')) {
-            return redirect($request->redirect_to)->with('success', "Tabel [{$arsip->nama_tabel}] berhasil diimpor dengan format fleksibel (" . count($kolom) . " kolom, {$arsip->jumlah_baris} baris).");
+        if ($safeUrl = self::safeRedirect($request->input('redirect_to'))) {
+            return redirect($safeUrl)->with('success', "Tabel [{$arsip->nama_tabel}] berhasil diimpor dengan format fleksibel (" . count($kolom) . " kolom, {$arsip->jumlah_baris} baris).");
         }
 
         return redirect()->route('bidang2.data-master.index', [
@@ -440,12 +493,12 @@ class ArsipDataMasterController extends Controller
      */
     public function storeManualTable(Request $request)
     {
-        $this->authorizeScope($request->input('modul'), $request->input('bidang'), true);
+        $this->authorizeScope($request->input('modul'), null, true);
 
         $request->validate([
             'nama_tabel' => 'required|string|max:150',
             'kolom_raw'  => 'required|string|max:1000',
-            'modul'      => 'required|in:pendistribusian,pendayagunaan,bidang3_rkat,bidang3_program,bidang3_infak_terikat,bidang3_asnaf,bidang4_surat_masuk,bidang4_surat_keluar,bidang4_disposisi,bidang4_dokumen',
+            'modul'      => 'required|in:' . implode(',', self::ALLOWED_MODULS),
             'deskripsi'  => 'nullable|string|max:500',
         ]);
 
@@ -455,7 +508,7 @@ class ArsipDataMasterController extends Controller
         }
 
         $modulScope = $request->input('modul');
-        $bidangKode = $request->input('bidang', str_starts_with($modulScope, 'bidang3_') ? '3' : '2');
+        $bidangKode = self::resolveBidangCode($modulScope);
 
         $arsip = ArsipDataMaster::create([
             'nama_tabel'         => strtoupper(trim($request->nama_tabel)),
@@ -471,8 +524,8 @@ class ArsipDataMasterController extends Controller
         ActivityLog::record('create', 'bidang_' . $bidangKode, (string) $arsip->id,
             "Membuat tabel fleksibel manual [{$arsip->nama_tabel}]");
 
-        if ($request->filled('redirect_to')) {
-            return redirect($request->redirect_to)->with('success', "Tabel fleksibel [{$arsip->nama_tabel}] berhasil dibuat.");
+        if ($safeUrl = self::safeRedirect($request->input('redirect_to'))) {
+            return redirect($safeUrl)->with('success', "Tabel fleksibel [{$arsip->nama_tabel}] berhasil dibuat.");
         }
 
         return back()->with('success', "Tabel fleksibel [{$arsip->nama_tabel}] berhasil dibuat.");
@@ -555,11 +608,11 @@ class ArsipDataMasterController extends Controller
             'is_mustahik_source' => $request->has('is_mustahik_source') ? $request->boolean('is_mustahik_source') : $arsip->is_mustahik_source,
         ]);
 
-        ActivityLog::record('update', 'bidang_2', (string) $arsip->id,
+        ActivityLog::record('update', 'bidang_' . self::resolveBidangCode($arsip->scope, $arsip->bidang), (string) $arsip->id,
             "Update metadata Arsip Data Master [{$arsip->nama_tabel}]");
 
-        if ($request->filled('redirect_to')) {
-            return redirect($request->redirect_to)->with('success', "Nama tabel berhasil diperbarui menjadi [{$arsip->nama_tabel}].");
+        if ($safeUrl = self::safeRedirect($request->input('redirect_to'))) {
+            return redirect($safeUrl)->with('success', "Nama tabel berhasil diperbarui menjadi [{$arsip->nama_tabel}].");
         }
 
         return redirect()->back()->with('success', "Nama tabel berhasil diperbarui menjadi [{$arsip->nama_tabel}].");
@@ -578,11 +631,11 @@ class ArsipDataMasterController extends Controller
         $arsip->baris()->delete();
         $arsip->delete();
 
-        ActivityLog::record('delete', 'bidang_2', (string) $arsip->id,
+        ActivityLog::record('delete', 'bidang_' . self::resolveBidangCode($arsip->scope, $arsip->bidang), (string) $arsip->id,
             "Hapus Arsip Data Master [{$nama}]");
 
-        if ($request->filled('redirect_to')) {
-            return redirect($request->redirect_to)->with('success', "Tabel [{$nama}] berhasil dihapus.");
+        if ($safeUrl = self::safeRedirect($request->input('redirect_to'))) {
+            return redirect($safeUrl)->with('success', "Tabel [{$nama}] berhasil dihapus.");
         }
 
         return redirect()->route('bidang2.data-master.index', ['modul' => $modul])
@@ -614,11 +667,11 @@ class ArsipDataMasterController extends Controller
         ]);
         $arsip->increment('jumlah_baris');
 
-        ActivityLog::record('create', 'bidang_' . ($arsip->bidang ?? '2'), (string) $arsip->id,
+        ActivityLog::record('create', 'bidang_' . self::resolveBidangCode($arsip->scope, $arsip->bidang), (string) $arsip->id,
             "Tambah baris #{$nextUrutan} pada Arsip Data Master [{$arsip->nama_tabel}]");
 
-        if ($request->filled('redirect_to')) {
-            return redirect($request->redirect_to)->with('success', "Baris baru (#{$nextUrutan}) berhasil ditambahkan.");
+        if ($safeUrl = self::safeRedirect($request->input('redirect_to'))) {
+            return redirect($safeUrl)->with('success', "Baris baru (#{$nextUrutan}) berhasil ditambahkan.");
         }
 
         return back()->with('success', "Baris baru (#{$nextUrutan}) berhasil ditambahkan.");
@@ -630,6 +683,7 @@ class ArsipDataMasterController extends Controller
     public function editBaris(ArsipDataMaster $dataMaster, ArsipDataMasterBaris $baris)
     {
         $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, true);
+        abort_unless((int) $baris->arsip_id === (int) $dataMaster->id, 404);
         $arsip = $dataMaster;
         $kolom = $arsip->kolom ?? [];
         return view('bidang2.data-master.edit-baris', compact('arsip', 'baris', 'kolom'));
@@ -641,6 +695,7 @@ class ArsipDataMasterController extends Controller
     public function updateBaris(Request $request, ArsipDataMaster $dataMaster, ArsipDataMasterBaris $baris)
     {
         $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, true);
+        abort_unless((int) $baris->arsip_id === (int) $dataMaster->id, 404);
         $arsip = $dataMaster;
         $kolom = $arsip->kolom ?? [];
 
@@ -651,11 +706,11 @@ class ArsipDataMasterController extends Controller
 
         $baris->update(['data' => $data]);
 
-        ActivityLog::record('update', 'bidang_2', (string) $arsip->id,
+        ActivityLog::record('update', 'bidang_' . self::resolveBidangCode($arsip->scope, $arsip->bidang), (string) $arsip->id,
             "Edit baris #{$baris->urutan} pada Arsip Data Master [{$arsip->nama_tabel}]");
 
-        if ($request->filled('redirect_to')) {
-            return redirect($request->redirect_to)->with('success', "Baris #{$baris->urutan} berhasil diperbarui.");
+        if ($safeUrl = self::safeRedirect($request->input('redirect_to'))) {
+            return redirect($safeUrl)->with('success', "Baris #{$baris->urutan} berhasil diperbarui.");
         }
 
         return redirect()->route('bidang2.data-master.index', [
@@ -670,17 +725,18 @@ class ArsipDataMasterController extends Controller
     public function destroyBaris(Request $request, ArsipDataMaster $dataMaster, ArsipDataMasterBaris $baris)
     {
         $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, true);
+        abort_unless((int) $baris->arsip_id === (int) $dataMaster->id, 404);
         $arsip = $dataMaster;
         $no    = $baris->urutan;
 
         $baris->delete();
         $arsip->decrement('jumlah_baris');
 
-        ActivityLog::record('delete', 'bidang_2', (string) $arsip->id,
+        ActivityLog::record('delete', 'bidang_' . self::resolveBidangCode($arsip->scope, $arsip->bidang), (string) $arsip->id,
             "Hapus baris #{$no} dari Arsip Data Master [{$arsip->nama_tabel}]");
 
-        if ($request->filled('redirect_to')) {
-            return redirect($request->redirect_to)->with('success', "Baris #{$no} berhasil dihapus.");
+        if ($safeUrl = self::safeRedirect($request->input('redirect_to'))) {
+            return redirect($safeUrl)->with('success', "Baris #{$no} berhasil dihapus.");
         }
 
         return redirect()->route('bidang2.data-master.index', [
@@ -714,7 +770,7 @@ class ArsipDataMasterController extends Controller
             $request->user()->name ?? 'Admin'
         );
 
-        ActivityLog::record('export', 'bidang_4', (string) $dataMaster->id, "Ekspor Word tabel fleksibel [{$dataMaster->nama_tabel}]");
+        ActivityLog::record('export', 'bidang_' . self::resolveBidangCode($dataMaster->scope, $dataMaster->bidang), (string) $dataMaster->id, "Ekspor Word tabel fleksibel [{$dataMaster->nama_tabel}]");
         $filename = preg_replace('/[^a-zA-Z0-9_-]/', '_', $dataMaster->nama_tabel) . '_' . date('Ymd_His') . '.docx';
 
         return response()->download($tempDocx, $filename, [
@@ -728,6 +784,7 @@ class ArsipDataMasterController extends Controller
     public function exportBarisWord(Request $request, ArsipDataMaster $dataMaster, ArsipDataMasterBaris $baris)
     {
         $this->authorizeScope($dataMaster->scope, $dataMaster->bidang, false);
+        abort_unless((int) $baris->arsip_id === (int) $dataMaster->id, 404);
         $fields = [
             ['label' => 'Nama Tabel Arsip', 'value' => $dataMaster->nama_tabel],
             ['label' => 'Nomor Baris', 'value' => '#' . $baris->urutan],
@@ -754,12 +811,12 @@ class ArsipDataMasterController extends Controller
      */
     public function importWord(Request $request)
     {
-        $this->authorizeScope($request->input('modul'), $request->input('bidang'), true);
+        $scope = $request->input('modul') ?: 'bidang4_surat_masuk';
+        $this->authorizeScope($scope, null, true);
         $request->validate([
             'file_word'  => 'required|file|mimes:docx|max:20480',
             'nama_tabel' => 'nullable|string|max:150',
-            'modul'      => 'nullable|string|max:100',
-            'bidang'     => 'nullable|string|max:50',
+            'modul'      => 'nullable|in:' . implode(',', self::ALLOWED_MODULS),
             'deskripsi'  => 'nullable|string|max:500',
         ]);
 
@@ -809,16 +866,15 @@ class ArsipDataMasterController extends Controller
 
         $baseName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
         $namaTabel = strtoupper(trim($request->input('nama_tabel') ?: $baseName));
-        $scope = $request->input('modul', 'bidang4_surat_masuk');
-        $bidang = $request->input('bidang', str_starts_with($scope, 'bidang4') ? 'bidang_4' : 'bidang_2');
+        $bidangKode = self::resolveBidangCode($scope);
 
         $arsip = ArsipDataMaster::create([
             'nama_tabel'         => $namaTabel,
             'deskripsi'          => $request->input('deskripsi') ?: ('Diimpor dari file Word: ' . $file->getClientOriginalName()),
             'kolom'              => $kolom,
-            'bidang'             => $bidang,
+            'bidang'             => $bidangKode,
             'scope'              => $scope,
-            'is_mustahik_source' => false,
+            'is_mustahik_source' => in_array($scope, ['pendistribusian', 'pendayagunaan'], true),
             'jumlah_baris'       => count($dataRows),
             'created_by'         => auth()->id(),
         ]);
@@ -831,10 +887,10 @@ class ArsipDataMasterController extends Controller
             ]);
         }
 
-        ActivityLog::record('import', $bidang, (string) $arsip->id, "Impor Word ke tabel fleksibel [{$arsip->nama_tabel}] (" . count($dataRows) . " baris)");
+        ActivityLog::record('import', 'bidang_' . $bidangKode, (string) $arsip->id, "Impor Word ke tabel fleksibel [{$arsip->nama_tabel}] (" . count($dataRows) . " baris)");
 
-        if ($request->filled('redirect_to')) {
-            return redirect($request->redirect_to)->with('success', "Berhasil mengimpor " . count($dataRows) . " baris dari Word ke tabel [{$arsip->nama_tabel}].");
+        if ($safeUrl = self::safeRedirect($request->input('redirect_to'))) {
+            return redirect($safeUrl)->with('success', "Berhasil mengimpor " . count($dataRows) . " baris dari Word ke tabel [{$arsip->nama_tabel}].");
         }
         return back()->with('success', "Berhasil mengimpor " . count($dataRows) . " baris dari Word ke tabel [{$arsip->nama_tabel}].");
     }
@@ -914,8 +970,8 @@ class ArsipDataMasterController extends Controller
             ? "Berhasil menambahkan {$added} baris dari Word ke tabel [{$dataMaster->nama_tabel}]."
             : 'Tidak ditemukan baris data yang dapat ditambahkan dari berkas Word tersebut.';
 
-        if ($request->filled('redirect_to')) {
-            return redirect($request->redirect_to)->with($added > 0 ? 'success' : 'error', $msg);
+        if ($safeUrl = self::safeRedirect($request->input('redirect_to'))) {
+            return redirect($safeUrl)->with($added > 0 ? 'success' : 'error', $msg);
         }
         return back()->with($added > 0 ? 'success' : 'error', $msg);
     }

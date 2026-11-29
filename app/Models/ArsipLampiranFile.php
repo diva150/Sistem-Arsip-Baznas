@@ -14,7 +14,7 @@ class ArsipLampiranFile extends Model
             static::create([
                 'parent_type' => $type,
                 'parent_id' => $arsip->id,
-                'file_path' => $file->store('arsip/bidang2/lampiran', 'public'),
+                'file_path' => $file->store('arsip/bidang2/lampiran', \App\Http\Controllers\ArsipFileController::DISK),
                 'file_name' => $file->getClientOriginalName(),
                 'file_size' => $file->getSize(),
                 'mime_type' => $file->getMimeType(),
@@ -36,7 +36,7 @@ class ArsipLampiranFile extends Model
             static::create([
                 'parent_type' => $type,
                 'parent_id' => $arsip->id,
-                'file_path' => $file->store('arsip/bidang2/lampiran', 'public'),
+                'file_path' => $file->store('arsip/bidang2/lampiran', \App\Http\Controllers\ArsipFileController::DISK),
                 'file_name' => $file->getClientOriginalName(),
                 'file_title' => $title,
                 'file_size' => $file->getSize(),

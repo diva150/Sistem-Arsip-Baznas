@@ -34,6 +34,19 @@ class Xlsx
         $zip->close();
     }
 
+    public static function download(string $filename, array $headers, iterable $rows)
+    {
+        $path = tempnam(sys_get_temp_dir(), 'xlsx_');
+        if ($path === false) {
+            throw new RuntimeException('Gagal membuat berkas sementara Excel.');
+        }
+        self::write($headers, $rows, $path);
+
+        return response()->download($path, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
     /**
      * Membaca berkas spreadsheet secara fleksibel & universal:
      * 1. Berkas .xlsx modern (OpenXML via ZipArchive)
@@ -236,7 +249,7 @@ class Xlsx
     private static function readXmlSpreadsheet2003(string $xml): array
     {
         $doc = new DOMDocument;
-        if (!@$doc->loadXML($xml, LIBXML_NOERROR | LIBXML_NOWARNING)) {
+        if (!@$doc->loadXML($xml, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
             return [];
         }
         $xpath = new DOMXPath($doc);

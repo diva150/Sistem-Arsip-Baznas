@@ -16,6 +16,7 @@ use App\Models\PenerimaanZakatFitrah;
 use App\Models\RkatTarget;
 use App\Models\TransaksiAmil;
 use App\Models\ActivityLog;
+use App\Support\IndonesianParser;
 use App\Support\Xlsx;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -121,11 +122,13 @@ class TableExcelController extends Controller
     private function infakRows(array $data, Request $request): array
     {
         $masuk = PenerimaanPengumpulan::whereYear('tanggal_penerimaan', $data['tahun'])->where('jumlah_infak_terikat', '>', 0);
-        $keluar = ArsipPendistribusian::where('status_proposal', 'selesai')->whereYear('tanggal_penyaluran', $data['tahun'])
-            ->where(fn ($query) => $query->where('sumber_dana', 'like', '%terikat%')->orWhere('keterangan', 'like', '%terikat%'));
+        $keluarDist = ArsipPendistribusian::forBidang3((int) $data['tahun'], $data['bulan'] ?? null)
+            ->where(fn ($query) => $query->where('sumber_dana', 'like', '%terikat%')->orWhere('keterangan', 'like', '%terikat%')->orWhere('nama_kegiatan', 'like', '%terikat%'));
+        $keluarDaya = ArsipPendayagunaan::where('status_proposal', 'selesai')->whereYear('tanggal_penyerahan', $data['tahun'])
+            ->where(fn ($query) => $query->where('catatan', 'like', '%terikat%')->orWhere('nama_program', 'like', '%terikat%'));
         if ($data['bulan']) {
             $masuk->whereMonth('tanggal_penerimaan', $data['bulan']);
-            $keluar->whereMonth('tanggal_penyaluran', $data['bulan']);
+            $keluarDaya->whereMonth('tanggal_penyerahan', $data['bulan']);
         }
         if ($request->filled('search')) {
             $term = $request->input('search');
@@ -133,7 +136,8 @@ class TableExcelController extends Controller
         }
         return array_merge(
             $masuk->get()->map(fn ($r) => ['Masuk', $r->nomor_bukti, $r->tanggal_penerimaan, $r->keterangan, $r->jumlah_infak_terikat])->all(),
-            $keluar->get()->map(fn ($r) => ['Keluar', $r->nomor_arsip, $r->tanggal_penyaluran, $r->nama_kegiatan, $r->total_anggaran])->all(),
+            $keluarDist->get()->map(fn ($r) => ['Keluar', $r->nomor_arsip, $r->tanggal_penyaluran ?? $r->tanggal_kegiatan, $r->nama_kegiatan, $r->total_anggaran])->all(),
+            $keluarDaya->get()->map(fn ($r) => ['Keluar', $r->nomor_arsip, $r->tanggal_penyerahan ?? $r->tanggal_kegiatan, $r->nama_program, $r->nominal_bantuan])->all(),
         );
     }
 
@@ -148,18 +152,9 @@ class TableExcelController extends Controller
         if (!in_array($ext, ['xlsx', 'xls', 'csv', 'txt'])) {
             throw ValidationException::withMessages(['excel' => 'Format berkas harus berupa .xlsx, .xls, atau .csv.']);
         }
-        try {
-            $rows = Xlsx::read($request->file('excel')->getRealPath());
-        } catch (\RuntimeException $exception) {
-            throw ValidationException::withMessages(['excel' => $exception->getMessage()]);
-        }
-
-        if (empty($rows)) {
-            throw ValidationException::withMessages(['excel' => 'Berkas Excel kosong atau tidak terbaca.']);
-        }
 
         // ========================================================
-        // DELEGASI IMPOR FLEKSIBEL SESUAI SUMBER TABEL
+        // DELEGASI IMPOR FLEKSIBEL SESUAI SUMBER TABEL (sebelum baca XLSX agar tidak double-parse)
         // ========================================================
         if ($resource === 'fitrah') {
             return (new \App\Http\Controllers\Bidang1\ZakatFitrahController)->importFlexible($request);
@@ -173,6 +168,20 @@ class TableExcelController extends Controller
         if ($resource === 'infak') {
             return (new \App\Http\Controllers\Bidang1\InfakController)->importFlexible($request);
         }
+        if ($resource === 'konfirmasi') {
+            return redirect()->route('bidang1.penerimaan.index')->with('info', 'Konfirmasi kuitansi muzaki terintegrasi langsung pada baris data Penerimaan ZIS Bulanan.');
+        }
+
+        try {
+            $rows = Xlsx::read($request->file('excel')->getRealPath());
+        } catch (\RuntimeException $exception) {
+            throw ValidationException::withMessages(['excel' => $exception->getMessage()]);
+        }
+
+        if (empty($rows)) {
+            throw ValidationException::withMessages(['excel' => 'Berkas Excel kosong atau tidak terbaca.']);
+        }
+
         if ($resource === 'muzaki') {
             return $this->importFlexibleMuzaki($request, $rows);
         }
@@ -187,9 +196,6 @@ class TableExcelController extends Controller
         }
         if ($resource === 'rkat') {
             return $this->importFlexibleRkat($request, $rows);
-        }
-        if ($resource === 'konfirmasi') {
-            return redirect()->route('bidang1.penerimaan.index')->with('info', 'Konfirmasi kuitansi muzaki terintegrasi langsung pada baris data Penerimaan ZIS Bulanan.');
         }
 
         if (in_array($resource, ['pendistribusian', 'pendayagunaan']) && !empty($rows)) {
@@ -293,17 +299,22 @@ class TableExcelController extends Controller
         $allOpds = Opd::all();
         $imported = 0;
 
-        DB::transaction(function () use ($dataRows, $cols, $allOpds, &$imported) {
-            foreach ($dataRows as $row) {
+        DB::transaction(function () use ($dataRows, $cols, $allOpds, $hdrIdx, &$imported) {
+            foreach ($dataRows as $offset => $row) {
                 if (!array_filter($row, fn($v) => $v !== null && trim((string)$v) !== '')) continue;
                 $rowText = mb_strtolower(implode(' ', array_filter(array_map('strval', $row))));
                 if (str_starts_with($rowText, 'total') || str_starts_with($rowText, 'jumlah')) continue;
 
+                $rowNum = $hdrIdx + $offset + 2;
                 $name = null;
-                if (isset($cols['name']) && isset($row[$cols['name']])) {
-                    $name = trim((string)$row[$cols['name']]);
-                }
-                if (!$name || is_numeric($name)) {
+                if (isset($cols['name'])) {
+                    $name = trim((string) ($row[$cols['name']] ?? ''));
+                    if ($name === '' || is_numeric($name)) {
+                        throw ValidationException::withMessages([
+                            'excel' => "Baris {$rowNum}: nama muzaki wajib diisi dengan teks yang valid.",
+                        ]);
+                    }
+                } else {
                     foreach ($row as $cell) {
                         $s = trim((string)$cell);
                         if (strlen($s) > 2 && !is_numeric($s) && !preg_match('/^[0-9\.\-\/]+$/', $s)) {
@@ -311,8 +322,8 @@ class TableExcelController extends Controller
                             break;
                         }
                     }
+                    if (!$name) continue;
                 }
-                if (!$name) continue;
 
                 $m = Muzaki::firstOrNew(['name' => $name]);
                 if (isset($cols['npwz']) && isset($row[$cols['npwz']])) $m->npwz = trim((string)$row[$cols['npwz']]);
@@ -321,9 +332,20 @@ class TableExcelController extends Controller
                 if (isset($cols['email']) && isset($row[$cols['email']])) $m->email = trim((string)$row[$cols['email']]);
                 if (isset($cols['address']) && isset($row[$cols['address']])) $m->address = trim((string)$row[$cols['address']]);
 
-                if (isset($cols['type']) && isset($row[$cols['type']])) {
-                    $t = mb_strtolower(trim((string)$row[$cols['type']]));
-                    $m->type = str_contains($t, 'opd') || str_contains($t, 'asn') ? 'opd' : (str_contains($t, 'korp') || str_contains($t, 'badan') || str_contains($t, 'pt') ? 'korporasi' : 'individu');
+                if (isset($cols['type']) && isset($row[$cols['type']]) && trim((string) $row[$cols['type']]) !== '') {
+                    $rawType = trim((string) $row[$cols['type']]);
+                    $t = mb_strtolower($rawType);
+                    if (str_contains($t, 'opd') || str_contains($t, 'asn') || str_contains($t, 'dinas') || str_contains($t, 'instansi')) {
+                        $m->type = 'opd';
+                    } elseif (str_contains($t, 'korp') || str_contains($t, 'badan') || str_contains($t, 'perusahaan') || str_contains($t, 'pt') || str_contains($t, 'cv') || str_contains($t, 'lembaga') || str_contains($t, 'yayasan') || str_contains($t, 'upz')) {
+                        $m->type = 'korporasi';
+                    } elseif (str_contains($t, 'indiv') || str_contains($t, 'perorangan') || str_contains($t, 'pribadi') || str_contains($t, 'umum')) {
+                        $m->type = 'individu';
+                    } else {
+                        throw ValidationException::withMessages([
+                            'excel' => "Baris {$rowNum}: tipe muzaki '{$rawType}' tidak valid (gunakan individu, opd, atau korporasi).",
+                        ]);
+                    }
                 } else {
                     $m->type = $m->type ?: 'individu';
                 }
@@ -449,7 +471,10 @@ class TableExcelController extends Controller
         [$hdrIdx, $cols] = $this->detectHeaderRow($rows, $fieldAliases);
         $dataRows = array_slice($rows, $hdrIdx + 1);
         $allAkuns = MasterAkunAmil::all();
-        $defaultAkunId = $allAkuns->first()?->id ?? 1;
+        if ($allAkuns->isEmpty()) {
+            throw ValidationException::withMessages(['excel' => 'Belum ada Master Akun Amil. Tambahkan rekening/akun amil terlebih dahulu sebelum mengimpor transaksi.']);
+        }
+        $defaultAkunId = $allAkuns->first()->id;
         $imported = 0;
 
         DB::transaction(function () use ($dataRows, $cols, $allAkuns, $defaultAkunId, $request, &$imported) {
@@ -460,33 +485,36 @@ class TableExcelController extends Controller
 
                 $tgl = isset($cols['tanggal']) && isset($row[$cols['tanggal']]) ? $this->parseTanggalFlexible($row[$cols['tanggal']]) : now()->toDateString();
                 $ket = isset($cols['keterangan']) && isset($row[$cols['keterangan']]) ? trim((string)$row[$cols['keterangan']]) : 'Transaksi Amil';
-                $noBukti = isset($cols['nomor_bukti']) && isset($row[$cols['nomor_bukti']]) ? trim((string)$row[$cols['nomor_bukti']]) : 'B3-AML-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4));
+                $noBukti = isset($cols['nomor_bukti']) && isset($row[$cols['nomor_bukti']]) ? trim((string)$row[$cols['nomor_bukti']]) : '';
+                $deskripsi = $noBukti !== '' && !str_contains($ket, $noBukti) ? "[{$noBukti}] {$ket}" : $ket;
 
                 $akunId = $defaultAkunId;
                 if (isset($cols['akun']) && isset($row[$cols['akun']])) {
                     $rawAkun = trim((string)$row[$cols['akun']]);
-                    $match = $allAkuns->first(fn($a) => mb_stripos($a->nama_akun, $rawAkun) !== false || $a->kode_akun === $rawAkun);
-                    if ($match) $akunId = $match->id;
+                    if ($rawAkun !== '') {
+                        $match = $allAkuns->first(fn($a) => mb_stripos($a->nama_akun, $rawAkun) !== false || $a->kode_akun === $rawAkun);
+                        if ($match) $akunId = $match->id;
+                    }
                 }
 
                 $valDebit = isset($cols['debit']) ? $this->parseNominalFlexible($row[$cols['debit']] ?? 0) : 0;
                 $valKredit = isset($cols['kredit']) ? $this->parseNominalFlexible($row[$cols['kredit']] ?? 0) : 0;
                 $valNominal = isset($cols['nominal']) ? $this->parseNominalFlexible($row[$cols['nominal']] ?? 0) : 0;
 
-                $jenis = 'keluar';
+                $jenis = 'kredit';
                 $nom = 0;
 
                 if ($valDebit > 0 && $valKredit == 0) {
-                    $jenis = 'masuk';
+                    $jenis = 'debit';
                     $nom = $valDebit;
                 } elseif ($valKredit > 0 && $valDebit == 0) {
-                    $jenis = 'keluar';
+                    $jenis = 'kredit';
                     $nom = $valKredit;
                 } elseif ($valNominal > 0) {
                     $nom = $valNominal;
                     if (isset($cols['jenis_transaksi']) && isset($row[$cols['jenis_transaksi']])) {
                         $jVal = mb_strtolower(trim((string)$row[$cols['jenis_transaksi']]));
-                        $jenis = (str_contains($jVal, 'masuk') || str_contains($jVal, 'debit')) ? 'masuk' : 'keluar';
+                        $jenis = (str_contains($jVal, 'masuk') || str_contains($jVal, 'debit') || str_contains($jVal, 'debet')) ? 'debit' : 'kredit';
                     }
                 }
 
@@ -495,24 +523,14 @@ class TableExcelController extends Controller
                 $kodeRkat = isset($cols['kode_rkat']) && isset($row[$cols['kode_rkat']]) ? trim((string)$row[$cols['kode_rkat']]) : null;
 
                 TransaksiAmil::create([
-                    'akun_amil_id'    => $akunId,
-                    'nomor_bukti'     => $noBukti,
-                    'tanggal'         => $tgl ?: now()->toDateString(),
-                    'keterangan'      => $ket,
-                    'jenis_transaksi' => $jenis,
-                    'nominal'         => $nom,
-                    'kode_rkat'       => $kodeRkat,
-                    'created_by'      => $request->user()->id,
+                    'master_akun_amil_id' => $akunId,
+                    'tanggal'             => $tgl ?: now()->toDateString(),
+                    'jenis_transaksi'     => $jenis,
+                    'nominal'             => $nom,
+                    'deskripsi'           => $deskripsi,
+                    'kode_rkat'           => $kodeRkat ?: null,
+                    'created_by'          => $request->user()->id,
                 ]);
-
-                // Update saldo akun
-                $akun = MasterAkunAmil::find($akunId);
-                if ($akun) {
-                    $akun->saldo_sekarang = $jenis === 'masuk' 
-                        ? ($akun->saldo_sekarang + $nom)
-                        : ($akun->saldo_sekarang - $nom);
-                    $akun->save();
-                }
 
                 $imported++;
             }
@@ -553,20 +571,19 @@ class TableExcelController extends Controller
                 $nama = isset($cols['nama_akun']) && isset($row[$cols['nama_akun']]) ? trim((string)$row[$cols['nama_akun']]) : null;
                 if (!$nama && !$kode) continue;
 
-                $kode = $kode ?: 'AK-' . strtoupper(substr(uniqid(), -4));
+                $kode = $kode ?: 'AK-' . strtoupper(bin2hex(random_bytes(4)));
                 $nama = $nama ?: 'Rekening Kas Amil';
                 $saldo = isset($cols['saldo_awal']) ? $this->parseNominalFlexible($row[$cols['saldo_awal']] ?? 0) : 0;
-                $kat = isset($cols['kategori']) && isset($row[$cols['kategori']]) ? trim((string)$row[$cols['kategori']]) : 'kas';
+                $noRek = isset($cols['nomor_rekening']) && isset($row[$cols['nomor_rekening']])
+                    ? trim((string) $row[$cols['nomor_rekening']])
+                    : null;
 
                 MasterAkunAmil::updateOrCreate(
                     ['kode_akun' => $kode],
                     [
                         'nama_akun'      => $nama,
-                        'nomor_rekening' => isset($cols['nomor_rekening']) ? trim((string)$row[$cols['nomor_rekening']]) : null,
-                        'atas_nama'      => isset($cols['atas_nama']) ? trim((string)$row[$cols['atas_nama']]) : null,
-                        'kategori'       => str_contains(mb_strtolower($kat), 'bank') ? 'bank' : 'kas',
+                        'nomor_rekening' => $noRek !== '' ? $noRek : null,
                         'saldo_awal'     => $saldo,
-                        'saldo_sekarang' => $saldo,
                         'is_active'      => true,
                     ]
                 );
@@ -638,40 +655,12 @@ class TableExcelController extends Controller
 
     private function parseTanggalFlexible($val): ?string
     {
-        if ($val === null || trim((string)$val) === '') return null;
-        $str = trim((string)$val);
-        if (is_numeric($str) && (float)$str > 20000 && (float)$str < 80000) {
-            $unix = ((float)$str - 25569) * 86400;
-            return date('Y-m-d', (int)$unix);
-        }
-        try {
-            return \Carbon\Carbon::parse($str)->format('Y-m-d');
-        } catch (\Throwable) {
-            return null;
-        }
+        return IndonesianParser::date($val);
     }
 
     private function parseNominalFlexible($val): float
     {
-        if ($val === null || trim((string)$val) === '') return 0.0;
-        $str = trim((string)$val);
-        $clean = preg_replace('/[^\d,\.\-]/', '', $str);
-        if ($clean === '' || $clean === '-') return 0.0;
-        if (preg_match('/^-?\d{1,3}(\.\d{3})+(,\d+)?$/', $clean)) {
-            $clean = str_replace('.', '', $clean);
-            $clean = str_replace(',', '.', $clean);
-            return (float) $clean;
-        }
-        if (preg_match('/^-?\d{1,3}(,\d{3})+(\.\d+)?$/', $clean)) {
-            $clean = str_replace(',', '', $clean);
-            return (float) $clean;
-        }
-        if (substr_count($clean, ',') === 1 && substr_count($clean, '.') === 0) {
-            $clean = str_replace(',', '.', $clean);
-            return (float) $clean;
-        }
-        $clean = str_replace(',', '', $clean);
-        return (float) $clean;
+        return IndonesianParser::number($val);
     }
 
     public function word(Request $request, string $resource, int $id)

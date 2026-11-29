@@ -14,7 +14,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
             'bidang.access' => \App\Http\Middleware\CheckBidangAccess::class,
-            'bidang.edit' => \App\Http\Middleware\CheckBidangEdit::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

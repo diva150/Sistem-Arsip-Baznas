@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Bidang1;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\PenerimaanPengumpulan;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
+use App\Support\IndonesianParser;
 use App\Support\Xlsx;
 use Carbon\Carbon;
 
@@ -81,7 +83,7 @@ class PenerimaanController extends Controller
         if ($request->hasFile('file_bukti')) {
             $file = $request->file('file_bukti');
             $filename = 'ZIS_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $validated['file_bukti'] = $file->storeAs('arsip/bidang1/penerimaan', $filename, 'public');
+            $validated['file_bukti'] = $file->storeAs('arsip/bidang1/penerimaan', $filename, ArsipFileController::DISK);
         }
 
         $penerimaan = PenerimaanPengumpulan::create($validated);
@@ -124,12 +126,10 @@ class PenerimaanController extends Controller
         $validated['total_penerimaan'] = $validated['jumlah_zakat'] + $validated['jumlah_infak'] + $validated['jumlah_infak_terikat'];
 
         if ($request->hasFile('file_bukti')) {
-            if ($penerimaan->file_bukti && Storage::disk('public')->exists($penerimaan->file_bukti)) {
-                Storage::disk('public')->delete($penerimaan->file_bukti);
-            }
+            ArsipFileController::delete($penerimaan->file_bukti);
             $file = $request->file('file_bukti');
             $filename = 'ZIS_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $validated['file_bukti'] = $file->storeAs('arsip/bidang1/penerimaan', $filename, 'public');
+            $validated['file_bukti'] = $file->storeAs('arsip/bidang1/penerimaan', $filename, ArsipFileController::DISK);
         }
 
         $penerimaan->update($validated);
@@ -151,9 +151,7 @@ class PenerimaanController extends Controller
         $total = $penerimaan->total_penerimaan;
         $id = (string) $penerimaan->id;
 
-        if ($penerimaan->file_bukti && Storage::disk('public')->exists($penerimaan->file_bukti)) {
-            Storage::disk('public')->delete($penerimaan->file_bukti);
-        }
+        ArsipFileController::delete($penerimaan->file_bukti);
 
         $penerimaan->delete();
 
@@ -540,112 +538,14 @@ class PenerimaanController extends Controller
         return redirect()->route('bidang1.penerimaan.index')->with('success', "Data Excel berhasil diimpor! Sebanyak {$imported} arsip penerimaan ZIS tersimpan dengan aman.");
     }
 
-    /**
-     * Helper: Parsing Tanggal dari berbagai format Excel/CSV/Teks Indonesia
-     */
     private function parseTanggal($rawDate): string
     {
-        if (empty($rawDate)) {
-            return now()->toDateString();
-        }
-
-        // 1. Tanggal numerik bawaan Excel (Serial Number 1900-based)
-        if (is_numeric($rawDate) && $rawDate > 25569 && $rawDate < 60000) {
-            return date('Y-m-d', (int)(($rawDate - 25569) * 86400));
-        }
-
-        $rawDate = trim((string) $rawDate);
-
-        // 2. Format standar date string
-        $formats = ['Y-m-d', 'd/m/Y', 'd-m-Y', 'Y/m/d', 'd.m.Y', 'd/m/y', 'd-m-y', 'Y.m.d', 'Y-m-d H:i:s'];
-        foreach ($formats as $fmt) {
-            $dt = \DateTime::createFromFormat($fmt, $rawDate);
-            if ($dt !== false) {
-                return $dt->format('Y-m-d');
-            }
-        }
-
-        // 3. Tanggal dengan nama bulan teks bahasa Indonesia (contoh: "19 November 2026", "19 Nov 2026")
-        $bulanIndo = [
-            'januari' => '01', 'jan' => '01',
-            'februari' => '02', 'feb' => '02',
-            'maret' => '03', 'mar' => '03',
-            'april' => '04', 'apr' => '04',
-            'mei' => '05', 'may' => '05',
-            'juni' => '06', 'jun' => '06',
-            'juli' => '07', 'jul' => '07',
-            'agustus' => '08', 'agu' => '08', 'agt' => '08', 'aug' => '08',
-            'september' => '09', 'sep' => '09',
-            'oktober' => '10', 'okt' => '10', 'oct' => '10',
-            'november' => '11', 'nov' => '11',
-            'desember' => '12', 'des' => '12', 'dec' => '12',
-        ];
-
-        $cleanDate = mb_strtolower($rawDate);
-        foreach ($bulanIndo as $namaBulan => $angkaBulan) {
-            if (str_contains($cleanDate, $namaBulan)) {
-                $cleanDate = str_replace($namaBulan, '-' . $angkaBulan . '-', $cleanDate);
-                $cleanDate = preg_replace('/[^\d\-]/', '', $cleanDate);
-                $parts = explode('-', trim($cleanDate, '-'));
-                if (count($parts) === 3) {
-                    if (strlen($parts[0]) === 4) {
-                        return sprintf('%04d-%02d-%02d', (int)$parts[0], (int)$parts[1], (int)$parts[2]);
-                    } else {
-                        return sprintf('%04d-%02d-%02d', (int)$parts[2], (int)$parts[1], (int)$parts[0]);
-                    }
-                }
-            }
-        }
-
-        // 4. Coba dengan Carbon parse bawaan
-        try {
-            return Carbon::parse($rawDate)->toDateString();
-        } catch (\Throwable $e) {
-            return now()->toDateString();
-        }
+        return IndonesianParser::date($rawDate) ?? now()->toDateString();
     }
 
-    /**
-     * Helper: Parsing Nilai Nominal Rupiah dari berbagai format angka/teks
-     */
     private function parseNominal($val): float
     {
-        if ($val === null || trim((string) $val) === '') {
-            return 0.0;
-        }
-
-        $str = trim((string) $val);
-        $str = preg_replace('/[^\d,.\-]/', '', $str);
-        if ($str === '' || $str === '-') {
-            return 0.0;
-        }
-
-        // Jika ada titik dan koma, cek mana yang jadi pemisah desimal
-        if (str_contains($str, '.') && str_contains($str, ',')) {
-            if (strrpos($str, ',') > strrpos($str, '.')) {
-                // Format Indonesia: 1.500.000,00 -> buang titik, ganti koma ke titik
-                $str = str_replace('.', '', $str);
-                $str = str_replace(',', '.', $str);
-            } else {
-                // Format US: 1,500,000.00 -> buang koma
-                $str = str_replace(',', '', $str);
-            }
-        } elseif (str_contains($str, ',')) {
-            // Hanya ada koma
-            if (preg_match('/,\d{3}(?:,|$)/', $str)) {
-                $str = str_replace(',', '', $str);
-            } else {
-                $str = str_replace(',', '.', $str);
-            }
-        } elseif (str_contains($str, '.')) {
-            // Hanya ada titik
-            if (preg_match('/\.\d{3}(?:\.|$)/', $str)) {
-                $str = str_replace('.', '', $str);
-            }
-        }
-
-        $num = (float) $str;
-        return $num < 0 ? 0.0 : $num;
+        return max(0.0, IndonesianParser::number($val));
     }
 
     /**

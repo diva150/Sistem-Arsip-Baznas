@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Bidang1;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\PenerimaanOpd;
 use App\Models\Opd;
 use App\Models\Muzaki;
 use App\Models\ActivityLog;
+use App\Support\IndonesianParser;
 use App\Support\Xlsx;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -91,7 +93,7 @@ class OpdController extends Controller
         if ($request->hasFile('file_bukti')) {
             $file = $request->file('file_bukti');
             $filename = 'OPD_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_bukti'] = $file->storeAs('arsip/bidang1/opd', $filename, 'public');
+            $data['file_bukti'] = $file->storeAs('arsip/bidang1/opd', $filename, ArsipFileController::DISK);
         }
 
         $potongan = PenerimaanOpd::create($data);
@@ -135,12 +137,10 @@ class OpdController extends Controller
         $data['total_potongan'] = $data['potongan_zakat'] + $data['potongan_infak'];
 
         if ($request->hasFile('file_bukti')) {
-            if ($potongan->file_bukti && Storage::disk('public')->exists($potongan->file_bukti)) {
-                Storage::disk('public')->delete($potongan->file_bukti);
-            }
+            ArsipFileController::delete($potongan->file_bukti);
             $file = $request->file('file_bukti');
             $filename = 'OPD_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_bukti'] = $file->storeAs('arsip/bidang1/opd', $filename, 'public');
+            $data['file_bukti'] = $file->storeAs('arsip/bidang1/opd', $filename, ArsipFileController::DISK);
         }
 
         $potongan->update($data);
@@ -161,9 +161,7 @@ class OpdController extends Controller
         $potongan = $opd;
         $namaOpd = $potongan->opd?->name ?? 'OPD';
 
-        if ($potongan->file_bukti && Storage::disk('public')->exists($potongan->file_bukti)) {
-            Storage::disk('public')->delete($potongan->file_bukti);
-        }
+        ArsipFileController::delete($potongan->file_bukti);
 
         $potongan->delete();
 
@@ -518,42 +516,11 @@ class OpdController extends Controller
 
     private function parseTanggal($val): ?string
     {
-        if ($val === null || trim((string)$val) === '') return null;
-        $str = trim((string)$val);
-
-        if (is_numeric($str) && (float)$str > 20000 && (float)$str < 80000) {
-            $unix = ((float)$str - 25569) * 86400;
-            return date('Y-m-d', (int)$unix);
-        }
-
-        try {
-            return Carbon::parse($str)->format('Y-m-d');
-        } catch (\Throwable) {
-            return null;
-        }
+        return IndonesianParser::date($val);
     }
 
     private function parseNominal($val): float
     {
-        if ($val === null || trim((string)$val) === '') return 0.0;
-        $str = trim((string)$val);
-        $clean = preg_replace('/[^\d,\.\-]/', '', $str);
-        if ($clean === '' || $clean === '-') return 0.0;
-
-        if (preg_match('/^-?\d{1,3}(\.\d{3})+(,\d+)?$/', $clean)) {
-            $clean = str_replace('.', '', $clean);
-            $clean = str_replace(',', '.', $clean);
-            return (float) $clean;
-        }
-        if (preg_match('/^-?\d{1,3}(,\d{3})+(\.\d+)?$/', $clean)) {
-            $clean = str_replace(',', '', $clean);
-            return (float) $clean;
-        }
-        if (substr_count($clean, ',') === 1 && substr_count($clean, '.') === 0) {
-            $clean = str_replace(',', '.', $clean);
-            return (float) $clean;
-        }
-        $clean = str_replace(',', '', $clean);
-        return (float) $clean;
+        return IndonesianParser::number($val);
     }
 }

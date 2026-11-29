@@ -158,7 +158,7 @@
                                 <td class="text-center py-3 text-nowrap">
                                     <div class="d-flex flex-column align-items-center gap-1">
                                         @if($sk->file_surat)
-                                            <a href="{{ asset('storage/' . $sk->file_surat) }}" target="_blank" class="btn btn-sm btn-outline-success px-2 py-0 shadow-sm fw-semibold" title="Unduh/Lihat Berkas">
+                                            <a href="{{ route('arsip.file', ['path' => $sk->file_surat]) }}" target="_blank" class="btn btn-sm btn-outline-success px-2 py-0 shadow-sm fw-semibold" title="Unduh/Lihat Berkas">
                                                 <i class="bi bi-file-earmark-pdf me-1"></i> Berkas
                                             </a>
                                         @endif

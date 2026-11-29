@@ -2,20 +2,27 @@
 
 namespace App\Http\Controllers\Bidang2;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\ArsipPendistribusian;
 use App\Models\MasterCategory;
 use App\Models\ActivityLog;
 use App\Models\ArsipLampiranFile;
-use Illuminate\Support\Facades\Storage;
+use App\Support\IndonesianParser;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ArsipPendistribusianController extends Controller
 {
     public function index(Request $request)
     {
-        return redirect()->route('bidang2.data-master.index', array_merge(['modul' => 'pendistribusian'], $request->all()));
+        $params = array_merge(['modul' => 'pendistribusian'], $request->all());
+        if ($request->filled('status_proposal') && !$request->filled('table_id')) {
+            $params['table_id'] = 'form_input';
+        }
+
+        return redirect()->route('bidang2.data-master.index', $params);
     }
 
     public function create(Request $request)
@@ -30,43 +37,7 @@ class ArsipPendistribusianController extends Controller
      */
     public static function parseCurrencyInput($value): float
     {
-        if ($value === null || $value === '') {
-            return 0.0;
-        }
-        if (is_int($value) || is_float($value)) {
-            return (float) $value;
-        }
-        $str = trim((string) $value);
-        $str = preg_replace('/^Rp\.?\s*/i', '', $str);
-        $str = str_replace(' ', '', $str);
-
-        if (strpos($str, '.') !== false && strpos($str, ',') !== false) {
-            $str = str_replace('.', '', $str);
-            $str = str_replace(',', '.', $str);
-        } elseif (strpos($str, '.') !== false) {
-            $parts = explode('.', $str);
-            if (count($parts) > 2) {
-                $str = implode('', $parts);
-            } else {
-                if (strlen($parts[1]) === 3) {
-                    $str = $parts[0] . $parts[1];
-                }
-            }
-        } elseif (strpos($str, ',') !== false) {
-            $parts = explode(',', $str);
-            if (count($parts) > 2) {
-                $str = implode('', $parts);
-            } else {
-                if (strlen($parts[1]) === 3) {
-                    $str = $parts[0] . $parts[1];
-                } else {
-                    $str = $parts[0] . '.' . $parts[1];
-                }
-            }
-        }
-
-        $clean = preg_replace('/[^0-9.]/', '', $str);
-        return (float) ($clean ?: 0.0);
+        return max(0.0, IndonesianParser::number($value));
     }
 
     private function sanitizeFinancialInputs(Request $request): void
@@ -98,7 +69,7 @@ class ArsipPendistribusianController extends Controller
             $request->merge([
                 'program_rkat' => $request->input('program_rkat') ?: 'kemanusiaan',
                 'tanggal_penyaluran' => $request->input('tanggal_penyaluran') ?: $request->input('tanggal_kegiatan'),
-                'jumlah_paket_kk' => null,
+                'jumlah_paket_kk' => max(1, (int) ($request->input('jumlah_paket_kk') ?: 1)),
             ]);
             return;
         }
@@ -182,6 +153,7 @@ class ArsipPendistribusianController extends Controller
     private function cleanData(array $data): array
     {
         unset($data['foto_bukti_bencana'], $data['foto_bukti_penyaluran'], $data['foto_bukti_logistik'], $data['lampiran_tambahan']);
+        $data['jumlah_paket_kk'] = max(1, (int) ($data['jumlah_paket_kk'] ?? 1));
         return $data;
     }
 
@@ -196,13 +168,13 @@ class ArsipPendistribusianController extends Controller
         if ($request->hasFile('file_bast')) {
             $file = $request->file('file_bast');
             $filename = 'BAST_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_bast'] = $file->storeAs('arsip/bidang2/bast', $filename, 'public');
+            $data['file_bast'] = $file->storeAs('arsip/bidang2/bast', $filename, ArsipFileController::DISK);
         }
 
         if ($request->hasFile('file_lpj')) {
             $file = $request->file('file_lpj');
             $filename = 'LPJ_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_lpj'] = $file->storeAs('arsip/bidang2/lpj', $filename, 'public');
+            $data['file_lpj'] = $file->storeAs('arsip/bidang2/lpj', $filename, ArsipFileController::DISK);
         }
 
         $arsip = ArsipPendistribusian::create($data);
@@ -241,21 +213,17 @@ class ArsipPendistribusianController extends Controller
         $data = $this->cleanData($request->validate($this->rules($request, $arsip)));
 
         if ($request->hasFile('file_bast')) {
-            if ($arsip->file_bast && Storage::disk('public')->exists($arsip->file_bast)) {
-                Storage::disk('public')->delete($arsip->file_bast);
-            }
+            ArsipFileController::delete($arsip->file_bast);
             $file = $request->file('file_bast');
             $filename = 'BAST_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_bast'] = $file->storeAs('arsip/bidang2/bast', $filename, 'public');
+            $data['file_bast'] = $file->storeAs('arsip/bidang2/bast', $filename, ArsipFileController::DISK);
         }
 
         if ($request->hasFile('file_lpj')) {
-            if ($arsip->file_lpj && Storage::disk('public')->exists($arsip->file_lpj)) {
-                Storage::disk('public')->delete($arsip->file_lpj);
-            }
+            ArsipFileController::delete($arsip->file_lpj);
             $file = $request->file('file_lpj');
             $filename = 'LPJ_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_lpj'] = $file->storeAs('arsip/bidang2/lpj', $filename, 'public');
+            $data['file_lpj'] = $file->storeAs('arsip/bidang2/lpj', $filename, ArsipFileController::DISK);
         }
 
         $arsip->update($data);
@@ -275,17 +243,26 @@ class ArsipPendistribusianController extends Controller
     {
         $arsip = $pendistribusian;
         $no = $arsip->nomor_arsip;
+        $arsipId = (string) $arsip->id;
 
-        if ($arsip->file_bast && Storage::disk('public')->exists($arsip->file_bast)) {
-            Storage::disk('public')->delete($arsip->file_bast);
-        }
-        if ($arsip->file_lpj && Storage::disk('public')->exists($arsip->file_lpj)) {
-            Storage::disk('public')->delete($arsip->file_lpj);
-        }
+        DB::transaction(function () use ($arsip) {
+            $filesToDelete = array_filter([$arsip->file_bast, $arsip->file_lpj]);
+            $lampiran = ArsipLampiranFile::whereIn('parent_type', ['pendistribusian', 'spj_word_distribusi', 'word_pendistribusian'])
+                ->where('parent_id', $arsip->id);
+            foreach ((clone $lampiran)->pluck('file_path')->filter() as $p) {
+                $filesToDelete[] = $p;
+            }
+            $lampiran->delete();
+            $arsip->delete();
 
-        $arsip->delete();
+            DB::afterCommit(static function () use ($filesToDelete): void {
+                foreach ($filesToDelete as $filePath) {
+                    ArsipFileController::delete($filePath);
+                }
+            });
+        });
 
-        ActivityLog::record('delete', 'bidang_2', (string) $arsip->id, "Menghapus arsip penyaluran No. {$no}");
+        ActivityLog::record('delete', 'bidang_2', $arsipId, "Menghapus arsip penyaluran No. {$no}");
 
         return redirect()->route('bidang2.data-master.index', ['modul' => 'pendistribusian'])->with('success', 'Arsip penyaluran berhasil dihapus.');
     }

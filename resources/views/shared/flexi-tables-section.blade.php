@@ -31,10 +31,10 @@
     @forelse($flexiTables as $tabel)
         @php
             $kolomList = $tabel->kolom ?? [];
-            $rowsList = $tabel->baris()->orderBy('urutan')->get();
+            $rowsList = $tabel->baris()->orderBy('urutan')->paginate(25, ['*'], 'flexi_page_' . $tabel->id)->withQueryString();
             $filterCols = [];
             foreach (array_slice($kolomList, 0, 3) as $cIdx => $cName) {
-                $uniq = $rowsList->map(fn($b) => trim((string)($b->data[$cName] ?? '')))
+                $uniq = $rowsList->getCollection()->map(fn($b) => trim((string)($b->data[$cName] ?? '')))
                     ->filter(fn($v) => $v !== '')
                     ->unique()->sort()->values();
                 if ($uniq->count() >= 2 && $uniq->count() <= 30) {
@@ -48,7 +48,7 @@
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <h6 class="fw-bold mb-0 text-dark">{{ $tabel->nama_tabel }}</h6>
                         <span class="badge bg-info-subtle text-info border border-info-subtle">Tabel Fleksibel</span>
-                        <span class="badge bg-light text-muted border">{{ count($kolomList) }} Kolom &bull; {{ $rowsList->count() }} Baris</span>
+                        <span class="badge bg-light text-muted border">{{ count($kolomList) }} Kolom &bull; {{ $rowsList->total() }} Baris</span>
                     </div>
                     @if($tabel->deskripsi)
                         <small class="text-muted d-block mt-1">{{ $tabel->deskripsi }}</small>
@@ -124,7 +124,7 @@
                         </button>
                     </div>
                     <div class="col-auto ms-auto">
-                        <small class="text-muted flexi-row-count">Menampilkan {{ $rowsList->count() }} dari {{ $rowsList->count() }} baris</small>
+                        <small class="text-muted flexi-row-count">Menampilkan {{ $rowsList->count() }} dari {{ $rowsList->total() }} baris</small>
                     </div>
                 </div>
             </div>
@@ -145,7 +145,7 @@
                             @forelse($rowsList as $rIdx => $row)
                                 @php $rowData = $row->data ?? []; @endphp
                                 <tr class="flexi-data-row">
-                                    <td class="ps-3 text-muted small">{{ $rIdx + 1 }}</td>
+                                    <td class="ps-3 text-muted small">{{ ($rowsList->firstItem() ?? 1) + $rIdx }}</td>
                                     @foreach($kolomList as $cIdx => $kol)
                                         @php
                                             $cellVal = trim((string) ($rowData[$kol] ?? ''));
@@ -203,6 +203,12 @@
                     </table>
                 </div>
             </div>
+            @if($rowsList->hasPages())
+                <div class="card-footer bg-white py-2.5 px-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <small class="text-muted">Halaman {{ $rowsList->currentPage() }} dari {{ $rowsList->lastPage() }} ({{ $rowsList->total() }} baris)</small>
+                    {{ $rowsList->links() }}
+                </div>
+            @endif
         </div>
     @empty
         <div class="alert alert-light border text-muted small mb-4">
@@ -475,12 +481,20 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById('modalFlexiAddRowTitle').textContent = 'Tambah Baris: ' + (this.dataset.title || '');
                 const kolom = JSON.parse(this.dataset.kolom || '[]');
                 const body = document.getElementById('modalFlexiAddRowBody');
-                body.innerHTML = '';
+                body.replaceChildren();
                 kolom.forEach((k, idx) => {
+                    const colName = String(k ?? '');
                     const div = document.createElement('div');
                     div.className = 'mb-3';
-                    div.innerHTML = `<label class="form-label fw-semibold small">${k}</label>
-                        <input type="text" name="values[${idx}]" class="form-control form-control-sm" placeholder="Isi ${k}...">`;
+                    const label = document.createElement('label');
+                    label.className = 'form-label fw-semibold small';
+                    label.textContent = colName;
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.name = `values[${idx}]`;
+                    input.className = 'form-control form-control-sm';
+                    input.placeholder = `Isi ${colName}...`;
+                    div.append(label, input);
                     body.appendChild(div);
                 });
                 addRowModal.show();
@@ -519,18 +533,58 @@ document.addEventListener('DOMContentLoaded', function() {
                 const kolom = JSON.parse(this.dataset.kolom || '[]');
                 const row = JSON.parse(this.dataset.row || '{}');
                 const body = document.getElementById('modalFlexiDetailRowBody');
-                let html = '<div class="table-responsive"><table class="table table-bordered table-sm mb-0">';
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-responsive';
+                const table = document.createElement('table');
+                table.className = 'table table-bordered table-sm mb-0';
+                const tbody = document.createElement('tbody');
+
                 kolom.forEach(k => {
+                    const tr = document.createElement('tr');
+                    const th = document.createElement('th');
+                    th.className = 'bg-light';
+                    th.style.width = '35%';
+                    th.textContent = String(k ?? '');
+
+                    const td = document.createElement('td');
                     const rawVal = String(row[k] ?? '').trim();
-                    let displayVal = rawVal !== '' ? rawVal.replace(/</g, '&lt;').replace(/>/g, '&gt;') : '-';
+                    let linkHref = null;
                     if (/^(https?:\/\/|drive\.google\.com|docs\.google\.com)/i.test(rawVal)) {
-                        const href = /^https?:\/\//i.test(rawVal) ? rawVal : ('https://' + rawVal);
-                        displayVal = `<a href="${href}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary py-0 px-2"><i class="bi bi-google me-1"></i>Buka Tautan</a> <small class="text-muted ms-1 text-break">${displayVal}</small>`;
+                        try {
+                            const parsedUrl = new URL(/^https?:\/\//i.test(rawVal) ? rawVal : ('https://' + rawVal));
+                            if (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') {
+                                linkHref = parsedUrl.href;
+                            }
+                        } catch (e) {
+                            linkHref = null;
+                        }
                     }
-                    html += `<tr><th class="bg-light" style="width:35%">${String(k).replace(/</g, '&lt;')}</th><td>${displayVal}</td></tr>`;
+
+                    if (linkHref) {
+                        const a = document.createElement('a');
+                        a.href = linkHref;
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                        a.className = 'btn btn-sm btn-outline-primary py-0 px-2';
+                        const icon = document.createElement('i');
+                        icon.className = 'bi bi-google me-1';
+                        a.append(icon, document.createTextNode('Buka Tautan'));
+
+                        const small = document.createElement('small');
+                        small.className = 'text-muted ms-1 text-break';
+                        small.textContent = rawVal;
+                        td.append(a, document.createTextNode(' '), small);
+                    } else {
+                        td.textContent = rawVal !== '' ? rawVal : '-';
+                    }
+
+                    tr.append(th, td);
+                    tbody.appendChild(tr);
                 });
-                html += '</table></div>';
-                body.innerHTML = html;
+
+                table.appendChild(tbody);
+                wrapper.appendChild(table);
+                body.replaceChildren(wrapper);
                 detailRowModal.show();
             });
         });
@@ -543,7 +597,10 @@ document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('.btn-flexi-import-word-rows').forEach(btn => {
             btn.addEventListener('click', function() {
                 document.getElementById('formFlexiImportWordRows').action = this.dataset.action;
-                document.getElementById('modalFlexiImportWordRowsTitle').innerHTML = '<i class="bi bi-file-earmark-word me-2"></i>Impor Baris Word: ' + (this.dataset.title || '');
+                const titleEl = document.getElementById('modalFlexiImportWordRowsTitle');
+                const icon = document.createElement('i');
+                icon.className = 'bi bi-file-earmark-word me-2';
+                titleEl.replaceChildren(icon, document.createTextNode('Impor Baris Word: ' + (this.dataset.title || '')));
                 importWordRowsModal.show();
             });
         });

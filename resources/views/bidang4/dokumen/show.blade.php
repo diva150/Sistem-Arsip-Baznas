@@ -43,7 +43,7 @@
                     <th class="bg-light">Berkas Terunggah</th>
                     <td>
                         @if($dokumen->file_dokumen)
-                            <a href="{{ Storage::url($dokumen->file_dokumen) }}" target="_blank" class="btn btn-sm btn-outline-success">
+                            <a href="{{ route('arsip.file', ['path' => $dokumen->file_dokumen]) }}" target="_blank" class="btn btn-sm btn-outline-success">
                                 <i class="bi bi-file-earmark-arrow-down me-1"></i>Buka / Unduh Berkas
                             </a>
                         @else

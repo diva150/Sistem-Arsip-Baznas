@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Bidang2;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use App\Models\ArsipDataMaster;
 use App\Models\ArsipLampiranFile;
@@ -9,8 +10,12 @@ use App\Models\ArsipPendayagunaan;
 use App\Models\ArsipPendistribusian;
 use App\Support\Docx\DocxGenerator;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ArsipSpjController extends Controller
@@ -159,6 +164,21 @@ class ArsipSpjController extends Controller
             $rows = $rows->filter(fn ($r) => str_contains(mb_strtolower($r['name'].' '.$r['id'].' '.$r['program'].' '.$r['address'].' '.$r['category']), $search));
         }
 
+        $sortedRows = $rows->sortByDesc('date')->values();
+        $perPage = 25;
+        $currentPage = Paginator::resolveCurrentPage('page');
+        $paginatedRows = new LengthAwarePaginator(
+            $sortedRows->forPage($currentPage, $perPage)->values(),
+            $sortedRows->count(),
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+                'pageName' => 'page',
+            ]
+        );
+
         // 3. Data dari Tabel Impor Fleksibel (is_mustahik_source = true)
         // Dipisah dari $rows — ditampilkan dengan kolom ASLI dari file Excel, tanpa mapping
         $flexiTablesQuery = ArsipDataMaster::where('is_mustahik_source', true);
@@ -175,15 +195,13 @@ class ArsipSpjController extends Controller
         $flexiTables = $flexiTablesQuery->get()->map(function ($tabel) use ($request) {
             $query = $tabel->baris()->orderBy('urutan');
 
-            // Filter search pada data fleksibel (cari di semua kolom JSON)
+            // Filter search pada data fleksibel (cari di semua kolom JSON, kompatibel MySQL & SQLite)
             if ($request->filled('search')) {
-                $s = $request->search;
-                $query->where(function ($q) use ($s) {
-                    $q->whereRaw("JSON_SEARCH(LOWER(data), 'one', LOWER(?), NULL, '\$.*') IS NOT NULL", [$s]);
-                });
+                $s = mb_strtolower((string) $request->search);
+                $query->whereRaw('LOWER(CAST(data AS CHAR)) LIKE ?', ['%' . $s . '%']);
             }
 
-            $barisList = $query->get();
+            $barisList = $query->paginate(25, ['*'], 'flexi_page_' . $tabel->id)->withQueryString();
 
             return [
                 'id'         => $tabel->id,
@@ -193,12 +211,12 @@ class ArsipSpjController extends Controller
                 'scope'      => $tabel->scope,
                 'kolom'      => $tabel->kolom ?? [],   // kolom ASLI dari Excel
                 'baris'      => $barisList,
-                'jumlah'     => $barisList->count(),
+                'jumlah'     => $barisList->total(),
             ];
         })->filter(fn($t) => count($t['kolom']) > 0);
 
         return view('bidang2.mustahik.index', [
-            'rows'        => $rows->sortByDesc('date'),
+            'rows'        => $paginatedRows,
             'flexiTables' => $flexiTables,
         ]);
     }
@@ -226,20 +244,20 @@ class ArsipSpjController extends Controller
             ->latest()
             ->first();
 
-        if ($wordDoc && Storage::disk('public')->exists($wordDoc->file_path)) {
+        if ($wordDoc && ($disk = ArsipFileController::diskFor($wordDoc->file_path))) {
             $dlName = $wordDoc->file_name ?: ('SPJ_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $record->nomor_arsip) . '.docx');
-            return Storage::disk('public')->download($wordDoc->file_path, $dlName, [
+            return Storage::disk($disk)->download($wordDoc->file_path, $dlName, [
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             ]);
         }
 
         // 2. Cek jika file_lpj atau file_dokumen utama adalah berkas Word (.docx / .doc)
         $mainFile = $isPendistribusian ? $record->file_lpj : $record->file_dokumen;
-        if ($mainFile && Storage::disk('public')->exists($mainFile)) {
+        if ($mainFile && ($disk = ArsipFileController::diskFor($mainFile))) {
             $ext = strtolower(pathinfo($mainFile, PATHINFO_EXTENSION));
             if (in_array($ext, ['doc', 'docx'])) {
                 $dlName = 'SPJ_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $record->nomor_arsip) . '.' . $ext;
-                return Storage::disk('public')->download($mainFile, $dlName, [
+                return Storage::disk($disk)->download($mainFile, $dlName, [
                     'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                 ]);
             }
@@ -299,9 +317,7 @@ class ArsipSpjController extends Controller
 
         $attachments = [];
         foreach ($lampiranFiles as $lf) {
-            $realPath = Storage::disk('public')->exists($lf->file_path)
-                ? Storage::disk('public')->path($lf->file_path)
-                : '';
+            $realPath = ArsipFileController::fullPath($lf->file_path) ?? '';
             $attachments[] = [
                 'type' => $lf->mime_type ?? pathinfo($lf->file_name, PATHINFO_EXTENSION),
                 'name' => $lf->file_name,
@@ -383,7 +399,7 @@ class ArsipSpjController extends Controller
         // Store file
         $prefix = $module === 'pendistribusian' ? 'SPJ_PDS_' : 'SPJ_PDY_';
         $filename = $prefix . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $originalName);
-        $path = $file->storeAs('arsip/bidang2/spj_word', $filename, 'public');
+        $path = $file->storeAs('arsip/bidang2/spj_word', $filename, ArsipFileController::DISK);
 
         // Update file utama pada record agar selalu terhubung di tabel SPJ
         if ($module === 'pendistribusian') {
@@ -423,7 +439,10 @@ class ArsipSpjController extends Controller
         abort_unless($file->parent_type === 'spj_word_' . $module && (int) $file->parent_id === $id, 404);
         abort_unless($request->user()->is_active && $request->user()->canAccessBidang('2'), 403);
 
-        return Storage::disk('public')->download($file->file_path, $file->file_name);
+        $disk = ArsipFileController::diskFor($file->file_path);
+        abort_unless($disk !== null, 404);
+
+        return Storage::disk($disk)->download($file->file_path, $file->file_name);
     }
 
     /**
@@ -431,16 +450,32 @@ class ArsipSpjController extends Controller
      */
     public function generateSpjDocx(Request $request)
     {
-        abort_unless($request->user()->is_active && $request->user()->canAccessBidang('2'), 403);
+        abort_unless($request->user()->is_active && $request->user()->canEditBidang('2'), 403);
+
+        $actionType = $request->input('action_type', 'save');
+        $shouldSave = ($actionType === 'save') || $request->boolean('simpan_ke_arsip');
+        $targetTable = $request->input('modul') === 'pendayagunaan' ? 'arsip_pendayagunaan' : 'arsip_pendistribusian';
 
         $request->validate([
-            'modul'            => 'required|in:pendistribusian,pendayagunaan',
-            'nomor_arsip'      => 'required|string|max:100',
-            'nama_kegiatan'    => 'required|string|max:255',
-            'tanggal_kegiatan' => 'required|date',
-            'nama_penerima'    => 'required|string|max:255',
-            'total_anggaran'   => 'nullable|string',
-            'keterangan'       => 'nullable|string',
+            'modul'              => 'required|in:pendistribusian,pendayagunaan',
+            'nomor_arsip'        => array_values(array_filter([
+                'required',
+                'string',
+                'max:100',
+                $shouldSave ? Rule::unique($targetTable, 'nomor_arsip') : null,
+            ])),
+            'nama_kegiatan'      => 'required|string|max:255',
+            'tanggal_kegiatan'   => 'required|date',
+            'nama_penerima'      => 'required|string|max:255',
+            'total_anggaran'     => 'nullable|string',
+            'keterangan'         => 'nullable|string',
+            'sections'           => 'nullable|array|max:30',
+            'sections.*.title'   => 'nullable|string|max:150',
+            'sections.*.description' => 'nullable|string|max:1000',
+            'sections.*.images'  => 'nullable|array|max:20',
+            'sections.*.images.*'=> 'file|image|mimes:jpg,jpeg,png|max:5120',
+        ], [
+            'nomor_arsip.unique' => 'Nomor arsip SPJ sudah terdaftar. Gunakan nomor arsip lain.',
         ]);
 
         $modul = $request->input('modul');
@@ -463,112 +498,129 @@ class ArsipSpjController extends Controller
             ['label' => 'Keterangan / Catatan', 'value' => $keterangan ?: '-'],
         ];
 
-        // Process sections & uploaded photos
+        // Process sections & validated photos in temporary files (never inside public webroot)
         $sectionsInput = $request->input('sections', []);
         $filesInput = $request->file('sections', []);
         $processedSections = [];
+        $tempPhotoFiles = [];
 
-        foreach ($sectionsInput as $idx => $sec) {
-            $title = $sec['title'] ?? ('Kategori ' . ($idx + 1));
-            $description = $sec['description'] ?? '';
-            $images = [];
+        try {
+            foreach ($sectionsInput as $idx => $sec) {
+                $title = $sec['title'] ?? ('Kategori ' . ($idx + 1));
+                $description = $sec['description'] ?? '';
+                $images = [];
 
-            // Check if there are uploaded files for this section
-            if (isset($filesInput[$idx]['images']) && is_array($filesInput[$idx]['images'])) {
-                foreach ($filesInput[$idx]['images'] as $imgFile) {
-                    if ($imgFile && $imgFile->isValid()) {
-                        // Store image file in storage/app/public/arsip/bidang2/spj_photos/
-                        $filename = 'SPJ_' . time() . '_' . uniqid() . '.' . $imgFile->getClientOriginalExtension();
-                        $storedPath = $imgFile->storeAs('arsip/bidang2/spj_photos', $filename, 'public');
-                        $fullPath = storage_path('app/public/' . $storedPath);
+                if (isset($filesInput[$idx]['images']) && is_array($filesInput[$idx]['images'])) {
+                    foreach ($filesInput[$idx]['images'] as $imgFile) {
+                        if ($imgFile && $imgFile->isValid()) {
+                            $safeExt = $imgFile->extension() ?: 'jpg';
+                            $tmpBase = tempnam(sys_get_temp_dir(), 'spj_img_');
+                            $tmpPath = $tmpBase . '.' . $safeExt;
+                            @unlink($tmpBase);
+                            copy($imgFile->getRealPath(), $tmpPath);
+                            $tempPhotoFiles[] = $tmpPath;
 
-                        $images[] = [
-                            'path' => $fullPath,
-                            'name' => $imgFile->getClientOriginalName(),
-                            'caption' => pathinfo($imgFile->getClientOriginalName(), PATHINFO_FILENAME),
-                        ];
+                            $images[] = [
+                                'path' => $tmpPath,
+                                'name' => $imgFile->getClientOriginalName(),
+                                'caption' => pathinfo($imgFile->getClientOriginalName(), PATHINFO_FILENAME),
+                            ];
+                        }
                     }
                 }
+
+                $processedSections[] = [
+                    'title' => $title,
+                    'description' => $description,
+                    'images' => $images,
+                ];
             }
 
-            $processedSections[] = [
-                'title' => $title,
-                'description' => $description,
-                'images' => $images,
+            $docData = [
+                'title'       => 'SURAT PERTANGGUNGJAWABAN (SPJ) PENYALURAN ZIS',
+                'fields'      => $fields,
+                'sections'    => $processedSections,
+                'creator'     => $request->user()->name,
+                'created_at'  => now()->isoFormat('D MMMM Y HH:mm'),
             ];
+
+            $generator = new DocxGenerator();
+            $tempDocx = $generator->create($docData);
+        } finally {
+            foreach ($tempPhotoFiles as $tmpPhoto) {
+                if (file_exists($tmpPhoto)) {
+                    @unlink($tmpPhoto);
+                }
+            }
         }
 
-        $docData = [
-            'title'       => 'SURAT PERTANGGUNGJAWABAN (SPJ) PENYALURAN ZIS',
-            'fields'      => $fields,
-            'sections'    => $processedSections,
-            'creator'     => $request->user()->name,
-            'created_at'  => now()->isoFormat('D MMMM Y HH:mm'),
-        ];
-
-        $generator = new DocxGenerator();
-        $tempDocx = $generator->create($docData);
-
         $downloadFilename = 'SPJ_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $nomorArsip) . '_' . date('Ymd_His') . '.docx';
-
-        $actionType = $request->input('action_type', 'save');
-        $shouldSave = ($actionType === 'save') || $request->boolean('simpan_ke_arsip');
 
         // Simpan ke database jika tombol "Simpan" ditekan atau opsi centang aktif
         if ($shouldSave && $request->user()->canEditBidang('2')) {
             $savedFilename = 'SPJ_GEN_' . time() . '_' . $downloadFilename;
             $savedPath = 'arsip/bidang2/spj_word/' . $savedFilename;
-            Storage::disk('public')->put($savedPath, file_get_contents($tempDocx));
+            Storage::disk(ArsipFileController::DISK)->put($savedPath, file_get_contents($tempDocx));
 
-            if ($modul === 'pendistribusian') {
-                $record = ArsipPendistribusian::create([
-                    'sub_kategori' => 'kemanusiaan_bencana',
-                    'program_rkat' => 'kemanusiaan',
-                    'nomor_arsip' => $nomorArsip,
-                    'status_proposal' => 'selesai',
-                    'nama_kegiatan' => $namaKegiatan,
-                    'tanggal_penyaluran' => $tanggalKegiatan,
-                    'tanggal_kegiatan' => $tanggalKegiatan,
-                    'asnaf' => 'miskin',
-                    'nama_penerima_kelompok' => $namaPenerima,
-                    'jumlah_kk_jiwa' => 1,
-                    'jumlah_paket_kk' => 1,
-                    'total_anggaran' => $totalAnggaranClean,
-                    'sumber_dana' => 'baznas',
-                    'file_lpj' => $savedPath,
-                    'keterangan' => $keterangan ?: 'Disusun melalui generator Word SPJ.',
-                    'created_by' => $request->user()->id,
-                ]);
-            } else {
-                $record = ArsipPendayagunaan::create([
-                    'sub_kategori' => 'ekonomi',
-                    'program_rkat' => 'ekonomi',
-                    'nomor_arsip' => $nomorArsip,
-                    'status_proposal' => 'selesai',
-                    'nama_program' => $namaKegiatan,
-                    'tanggal_penyerahan' => $tanggalKegiatan,
-                    'tanggal_kegiatan' => $tanggalKegiatan,
-                    'asnaf' => 'miskin',
-                    'jenis_bantuan' => 'Bantuan Produktif BAZNAS',
-                    'nama_mustahik_lembaga' => $namaPenerima,
-                    'nominal_bantuan' => $totalAnggaranClean,
-                    'jumlah_penerima' => 1,
-                    'file_dokumen' => $savedPath,
-                    'catatan' => $keterangan ?: 'Disusun melalui generator Word SPJ.',
-                    'created_by' => $request->user()->id,
-                ]);
+            try {
+                DB::transaction(function () use ($modul, $nomorArsip, $namaKegiatan, $tanggalKegiatan, $namaPenerima, $totalAnggaranClean, $savedPath, $keterangan, $downloadFilename, $tempDocx, $request) {
+                    if ($modul === 'pendistribusian') {
+                        $record = ArsipPendistribusian::create([
+                            'sub_kategori' => 'kemanusiaan_bencana',
+                            'program_rkat' => 'kemanusiaan',
+                            'nomor_arsip' => $nomorArsip,
+                            'status_proposal' => 'selesai',
+                            'nama_kegiatan' => $namaKegiatan,
+                            'tanggal_penyaluran' => $tanggalKegiatan,
+                            'tanggal_kegiatan' => $tanggalKegiatan,
+                            'asnaf' => 'miskin',
+                            'nama_penerima_kelompok' => $namaPenerima,
+                            'jumlah_kk_jiwa' => 1,
+                            'jumlah_paket_kk' => 1,
+                            'total_anggaran' => $totalAnggaranClean,
+                            'sumber_dana' => 'baznas',
+                            'file_lpj' => $savedPath,
+                            'keterangan' => $keterangan ?: 'Disusun melalui generator Word SPJ.',
+                            'created_by' => $request->user()->id,
+                        ]);
+                    } else {
+                        $record = ArsipPendayagunaan::create([
+                            'sub_kategori' => 'ekonomi',
+                            'program_rkat' => 'ekonomi',
+                            'nomor_arsip' => $nomorArsip,
+                            'status_proposal' => 'selesai',
+                            'nama_program' => $namaKegiatan,
+                            'tanggal_penyerahan' => $tanggalKegiatan,
+                            'tanggal_kegiatan' => $tanggalKegiatan,
+                            'asnaf' => 'miskin',
+                            'jenis_bantuan' => 'Bantuan Produktif BAZNAS',
+                            'nama_mustahik_lembaga' => $namaPenerima,
+                            'nominal_bantuan' => $totalAnggaranClean,
+                            'jumlah_penerima' => 1,
+                            'file_dokumen' => $savedPath,
+                            'catatan' => $keterangan ?: 'Disusun melalui generator Word SPJ.',
+                            'created_by' => $request->user()->id,
+                        ]);
+                    }
+
+                    ArsipLampiranFile::create([
+                        'parent_type' => 'spj_word_' . $modul,
+                        'parent_id' => $record->id,
+                        'file_path' => $savedPath,
+                        'file_name' => $downloadFilename,
+                        'file_size' => filesize($tempDocx),
+                        'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                        'uploaded_by' => $request->user()->id,
+                        'created_at' => now(),
+                    ]);
+                });
+            } catch (\Throwable $e) {
+                ArsipFileController::delete($savedPath);
+                if (file_exists($tempDocx)) {
+                    @unlink($tempDocx);
+                }
+                throw $e;
             }
-
-            ArsipLampiranFile::create([
-                'parent_type' => 'spj_word_' . $modul,
-                'parent_id' => $record->id,
-                'file_path' => $savedPath,
-                'file_name' => $downloadFilename,
-                'file_size' => filesize($tempDocx),
-                'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                'uploaded_by' => $request->user()->id,
-                'created_at' => now(),
-            ]);
 
             // Jika user memilih aksi "Simpan", arahkan kembali ke tabel arsip SPJ dengan pesan sukses
             if ($actionType === 'save') {
@@ -582,100 +634,5 @@ class ArsipSpjController extends Controller
         return response()->download($tempDocx, $downloadFilename, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         ])->deleteFileAfterSend(true);
-    }
-
-    /**
-     * Generate HTML content for SPJ Word document
-     */
-    private function generateSpjWordHtml($record, string $module): string
-    {
-        $isPendistribusian = $module === 'pendistribusian';
-        $title = $isPendistribusian ? 'SURAT PERTANGGUNGJAWABAN PENYALURAN' : 'SURAT PERTANGGUNGJAWABAN PENDAYAGUNAAN';
-        
-        $fields = $isPendistribusian ? [
-            ['label' => 'Nomor Arsip', 'value' => $record->nomor_arsip],
-            ['label' => 'Nama Kegiatan', 'value' => $record->nama_kegiatan],
-            ['label' => 'Sub Kategori', 'value' => ucfirst(str_replace('_', ' ', $record->sub_kategori))],
-            ['label' => 'Program RKAT', 'value' => ucfirst(str_replace('_', ' ', $record->program_rkat))],
-            ['label' => 'Status Proposal', 'value' => ucfirst($record->status_proposal)],
-            ['label' => 'Tanggal Kegiatan', 'value' => $record->tanggal_kegiatan ? \Carbon\Carbon::parse($record->tanggal_kegiatan)->format('d/m/Y') : '-'],
-            ['label' => 'Tanggal Penyaluran', 'value' => $record->tanggal_penyaluran ? \Carbon\Carbon::parse($record->tanggal_penyaluran)->format('d/m/Y') : '-'],
-            ['label' => 'Jenis Bencana', 'value' => $record->jenisBencana?->name ?? '-'],
-            ['label' => 'Deskripsi Kejadian', 'value' => $record->deskripsi_kejadian ?? '-'],
-            ['label' => 'Asnaf', 'value' => ucfirst($record->asnaf)],
-            ['label' => 'Desil', 'value' => $record->desil ?? '-'],
-            ['label' => 'Nama Penerima/Kelompok', 'value' => $record->nama_penerima_kelompok],
-            ['label' => 'Jumlah KK/Jiwa', 'value' => $record->jumlah_kk_jiwa],
-            ['label' => 'Lokasi Kegiatan', 'value' => $record->lokasi_kegiatan ?? '-'],
-            ['label' => 'Alamat', 'value' => $record->alamat ?? '-'],
-            ['label' => 'Anggaran Satuan', 'value' => $record->anggaran_satuan ? 'Rp ' . number_format($record->anggaran_satuan, 0, ',', '.') : '-'],
-            ['label' => 'Jumlah Paket KK', 'value' => $record->jumlah_paket_kk ?? '-'],
-            ['label' => 'Total Anggaran', 'value' => 'Rp ' . number_format($record->total_anggaran, 0, ',', '.')],
-            ['label' => 'Sumber Dana', 'value' => ucfirst(str_replace('_', ' ', $record->sumber_dana))],
-            ['label' => 'Keterangan', 'value' => $record->keterangan ?? '-'],
-        ] : [
-            ['label' => 'Nomor Arsip', 'value' => $record->nomor_arsip],
-            ['label' => 'Nama Program', 'value' => $record->nama_program],
-            ['label' => 'Sub Kategori', 'value' => ucfirst(str_replace('_', ' ', $record->sub_kategori))],
-            ['label' => 'Program RKAT', 'value' => ucfirst(str_replace('_', ' ', $record->program_rkat))],
-            ['label' => 'Jenis Program', 'value' => $record->jenisProgram?->name ?? '-'],
-            ['label' => 'Status Proposal', 'value' => ucfirst($record->status_proposal)],
-            ['label' => 'Nama Mustahik/Lembaga', 'value' => $record->nama_mustahik_lembaga],
-            ['label' => 'NIK', 'value' => $record->nik ?? '-'],
-            ['label' => 'Telepon', 'value' => $record->telepon ?? '-'],
-            ['label' => 'Alamat', 'value' => $record->alamat ?? '-'],
-            ['label' => 'Lokasi', 'value' => $record->lokasi ?? '-'],
-            ['label' => 'Jenis Bantuan', 'value' => $record->jenis_bantuan],
-            ['label' => 'Tanggal Kegiatan', 'value' => $record->tanggal_kegiatan ? \Carbon\Carbon::parse($record->tanggal_kegiatan)->format('d/m/Y') : '-'],
-            ['label' => 'Tanggal Laporan Masuk', 'value' => $record->tanggal_laporan_masuk ? \Carbon\Carbon::parse($record->tanggal_laporan_masuk)->format('d/m/Y') : '-'],
-            ['label' => 'Tanggal Penyerahan', 'value' => $record->tanggal_penyerahan ? \Carbon\Carbon::parse($record->tanggal_penyerahan)->format('d/m/Y') : '-'],
-            ['label' => 'Asnaf', 'value' => ucfirst($record->asnaf)],
-            ['label' => 'Nominal Bantuan', 'value' => 'Rp ' . number_format($record->nominal_bantuan, 0, ',', '.')],
-            ['label' => 'Jumlah Penerima', 'value' => $record->jumlah_penerima],
-            ['label' => 'Catatan', 'value' => $record->catatan ?? '-'],
-        ];
-
-        $rowsHtml = '';
-        foreach ($fields as $field) {
-            $rowsHtml .= '<tr><td style="border:1px solid #ccc; padding:8px; background:#f5f5f5; width:30%; font-weight:bold;">' . $field['label'] . '</td><td style="border:1px solid #ccc; padding:8px;">' . $field['value'] . '</td></tr>';
-        }
-
-        $creator = $record->creator?->name ?? 'System';
-        $createdAt = $record->created_at ? \Carbon\Carbon::parse($record->created_at)->format('d/m/Y H:i') : '-';
-
-        return <<<HTML
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>{$title}</title>
-    <style>
-        body { font-family: 'Times New Roman', Times, serif; margin: 40px; }
-        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #164D3A; padding-bottom: 20px; }
-        .header h1 { color: #164D3A; margin: 0; font-size: 24px; }
-        .header p { color: #666; margin: 5px 0 0; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        .footer { margin-top: 40px; text-align: right; font-size: 12px; color: #666; }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <h1>BAZNAS KOTA GORONTALO</h1>
-        <p>Badan Amil Zakat Nasional</p>
-        <h2>{$title}</h2>
-    </div>
-    
-    <table>
-        {$rowsHtml}
-    </table>
-
-    <div class="footer">
-        <p>Dicetak pada: " . date('d/m/Y H:i') . " WITA</p>
-        <p>Data diinput oleh: {$creator} pada {$createdAt}</p>
-        <p>Sistem Informasi Arsip Penerima dan Penyaluran Zakat (SIAPZ)</p>
-    </div>
-</body>
-</html>
-HTML;
     }
 }

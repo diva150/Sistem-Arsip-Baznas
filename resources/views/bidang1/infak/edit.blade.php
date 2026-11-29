@@ -73,7 +73,7 @@
                         <label class="form-label small fw-semibold text-dark">Berkas Bukti Transfer / Slip / Kuitansi</label>
                         @if($infak->file_bukti)
                             <div class="mb-2">
-                                <a href="{{ asset('storage/' . $infak->file_bukti) }}" target="_blank" class="btn btn-sm btn-outline-success">
+                                <a href="{{ route('arsip.file', ['path' => $infak->file_bukti]) }}" target="_blank" class="btn btn-sm btn-outline-success">
                                     <i class="bi bi-file-earmark-check me-1"></i>Lihat Berkas Saat Ini
                                 </a>
                             </div>

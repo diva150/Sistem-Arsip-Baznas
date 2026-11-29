@@ -75,7 +75,7 @@
                             <input type="file" name="file_dokumen" class="form-control" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png">
                             @if($dokumen->file_dokumen)
                                 <div class="form-text small mt-1">
-                                    File saat ini: <a href="{{ asset('storage/' . $dokumen->file_dokumen) }}" target="_blank">Lihat/Unduh File Berkas</a>
+                                    File saat ini: <a href="{{ route('arsip.file', ['path' => $dokumen->file_dokumen]) }}" target="_blank">Lihat/Unduh File Berkas</a>
                                 </div>
                             @endif
                         </div>

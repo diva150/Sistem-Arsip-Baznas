@@ -113,20 +113,31 @@ class UserSeeder extends Seeder
 
         foreach ($users as $u) {
             $roleId = $roleMap[$u['role_name']] ?? null;
-            DB::table('users')->updateOrInsert(
-                ['username' => $u['username']],
-                [
+            $existing = DB::table('users')->where('username', $u['username'])->first();
+
+            if ($existing) {
+                DB::table('users')->where('id', $existing->id)->update([
                     'role_id' => $roleId,
                     'name' => $u['name'],
                     'email' => $u['email'],
-                    'password' => Hash::make('password123'),
+                    'nip' => $u['nip'],
+                    'phone' => $u['phone'],
+                    'updated_at' => now(),
+                ]);
+            } else {
+                DB::table('users')->insert([
+                    'role_id' => $roleId,
+                    'name' => $u['name'],
+                    'username' => $u['username'],
+                    'email' => $u['email'],
+                    'password' => Hash::make(env('SEED_DEFAULT_PASSWORD', 'password123')),
                     'nip' => $u['nip'],
                     'phone' => $u['phone'],
                     'is_active' => true,
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]
-            );
+                ]);
+            }
         }
     }
 }

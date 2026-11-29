@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Bidang1;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\KonfirmasiMuzaki;
@@ -45,7 +46,7 @@ class KonfirmasiMuzakiController extends Controller
         if ($request->hasFile('file_kuitansi')) {
             $file = $request->file('file_kuitansi');
             $filename = 'KUITANSI_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_kuitansi'] = $file->storeAs('arsip/bidang1/kuitansi', $filename, 'public');
+            $data['file_kuitansi'] = $file->storeAs('arsip/bidang1/kuitansi', $filename, ArsipFileController::DISK);
         }
 
         $konfirmasi = KonfirmasiMuzaki::create($data);
@@ -83,12 +84,10 @@ class KonfirmasiMuzakiController extends Controller
         ]);
 
         if ($request->hasFile('file_kuitansi')) {
-            if ($konfirmasi->file_kuitansi && Storage::disk('public')->exists($konfirmasi->file_kuitansi)) {
-                Storage::disk('public')->delete($konfirmasi->file_kuitansi);
-            }
+            ArsipFileController::delete($konfirmasi->file_kuitansi);
             $file = $request->file('file_kuitansi');
             $filename = 'KUITANSI_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_kuitansi'] = $file->storeAs('arsip/bidang1/kuitansi', $filename, 'public');
+            $data['file_kuitansi'] = $file->storeAs('arsip/bidang1/kuitansi', $filename, ArsipFileController::DISK);
         }
 
         $konfirmasi->update($data);
@@ -107,9 +106,7 @@ class KonfirmasiMuzakiController extends Controller
     {
         $no = $konfirmasi->nomor_bukti;
 
-        if ($konfirmasi->file_kuitansi && Storage::disk('public')->exists($konfirmasi->file_kuitansi)) {
-            Storage::disk('public')->delete($konfirmasi->file_kuitansi);
-        }
+        ArsipFileController::delete($konfirmasi->file_kuitansi);
 
         $konfirmasi->delete();
 

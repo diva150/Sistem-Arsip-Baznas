@@ -163,7 +163,7 @@
                                                     default => 'bi-file-earmark-fill text-muted',
                                                 };
                                             @endphp
-                                            <a href="{{ asset('storage/' . $dok->file_dokumen) }}" target="_blank" class="btn btn-sm btn-outline-dark px-2 py-0 shadow-sm fw-semibold" title="Unduh Berkas (.{{ $ext }})">
+                                            <a href="{{ route('arsip.file', ['path' => $dok->file_dokumen]) }}" target="_blank" class="btn btn-sm btn-outline-dark px-2 py-0 shadow-sm fw-semibold" title="Unduh Berkas (.{{ $ext }})">
                                                 <i class="bi {{ $icon }} me-1"></i> {{ strtoupper($ext) }}
                                             </a>
                                         @endif

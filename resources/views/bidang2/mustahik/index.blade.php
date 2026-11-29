@@ -91,7 +91,7 @@
             <h5 class="fw-bold mb-0 text-dark">
                 <i class="bi bi-person-lines-fill text-success me-2"></i>Data Penerima dari Form Input Distribusi & Dayaguna
             </h5>
-            <span class="badge bg-success px-3 py-1">{{ $rows->count() }} Data</span>
+            <span class="badge bg-success px-3 py-1">{{ $rows->total() }} Data</span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -182,6 +182,12 @@
                 </table>
             </div>
         </div>
+        @if($rows->hasPages())
+            <div class="card-footer bg-white py-2.5 px-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <small class="text-muted">Menampilkan {{ $rows->firstItem() }}–{{ $rows->lastItem() }} dari {{ $rows->total() }} data</small>
+                {{ $rows->links() }}
+            </div>
+        @endif
     </div>
 
     {{-- ================================================================
@@ -259,7 +265,7 @@
                                     @foreach($ft['baris'] as $i => $baris)
                                         @php $data = $baris->data ?? []; @endphp
                                         <tr>
-                                            <td class="ps-3 py-2 text-center text-muted small">{{ $i + 1 }}</td>
+                                            <td class="ps-3 py-2 text-center text-muted small">{{ ($ft['baris']->firstItem() ?? 1) + $i }}</td>
                                             @foreach($ft['kolom'] as $col)
                                                 <td class="py-2 text-dark text-nowrap">
                                                     {{ $data[$col] ?? '—' }}
@@ -302,6 +308,12 @@
                         </div>
                     @endif
                 </div>
+                @if($ft['baris']->hasPages())
+                    <div class="card-footer bg-white py-2.5 px-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <small class="text-muted">Menampilkan {{ $ft['baris']->firstItem() }}–{{ $ft['baris']->lastItem() }} dari {{ $ft['baris']->total() }} baris</small>
+                        {{ $ft['baris']->links() }}
+                    </div>
+                @endif
             </div>
         @endforeach
     @endif

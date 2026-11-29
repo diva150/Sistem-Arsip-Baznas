@@ -26,7 +26,7 @@ class ProposalDashboardTest extends TestCase
         ArsipPendistribusian::create($base + ['nomor_arsip' => 'P-2', 'status_proposal' => 'selesai', 'tanggal_penyaluran' => date('Y-m-d'), 'total_anggaran' => 100]);
 
         $this->actingAs($user)->get('/dashboard')->assertOk()->assertSee('Anggaran terpakai: Rp 100')->assertSee('Proposal Pendistribusian');
-        $this->get(route('bidang2.pendistribusian.index', ['status_proposal' => 'masuk']))->assertOk()->assertSee('P-1')->assertDontSee('P-2');
+        $this->followingRedirects()->get(route('bidang2.pendistribusian.index', ['status_proposal' => 'masuk']))->assertOk()->assertSee('P-1')->assertDontSee('P-2');
         $this->get(route('waka2.disposisi.index'))->assertOk();
         $this->get(route('bidang4.disposisi.index'))->assertForbidden();
     }

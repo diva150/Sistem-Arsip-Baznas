@@ -124,7 +124,7 @@
                                 <td class="py-3 small fw-semibold text-dark">{{ $row->creator?->name ?? 'Amil' }}</td>
                                 <td class="text-center py-3">
                                     @if($row->file_dokumen)
-                                        <a href="{{ asset('storage/' . $row->file_dokumen) }}" target="_blank" class="btn btn-sm btn-outline-success px-3 py-1 shadow-sm fw-semibold" title="Unduh Berkas">
+                                        <a href="{{ route('arsip.file', ['path' => $row->file_dokumen]) }}" target="_blank" class="btn btn-sm btn-outline-success px-3 py-1 shadow-sm fw-semibold" title="Unduh Berkas">
                                             <i class="bi bi-file-earmark-arrow-down me-1"></i> Unduh
                                         </a>
                                     @else

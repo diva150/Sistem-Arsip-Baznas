@@ -7,14 +7,15 @@ use App\Models\ArsipDataMaster;
 use App\Models\ArsipDataMasterBaris;
 use App\Models\ArsipDisposisi;
 use App\Models\ArsipDokumenAdministrasi;
+use App\Models\ArsipLampiranFile;
 use App\Models\ArsipPendayagunaan;
 use App\Models\ArsipPendistribusian;
 use App\Models\ArsipPerencanaanBidang1;
 use App\Models\ArsipSuratKeluar;
 use App\Models\ArsipSuratMasuk;
-use App\Models\Category;
 use App\Models\KonfirmasiMuzaki;
 use App\Models\MasterAkunAmil;
+use App\Models\MasterCategory;
 use App\Models\Mustahik;
 use App\Models\Muzaki;
 use App\Models\PenerimaanOpd;
@@ -25,7 +26,6 @@ use App\Models\TransaksiAmil;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class BatchDeleteController extends Controller
 {
@@ -139,12 +139,23 @@ class BatchDeleteController extends Controller
             'file_columns' => [],
         ],
         'categories' => [
-            'model' => Category::class,
+            'model' => MasterCategory::class,
             'bidang' => 'admin',
             'label' => 'Kategori Dokumen',
             'file_columns' => [],
         ],
     ];
+
+    private function applyResourceScope($query, string $resource): void
+    {
+        if ($resource === 'data-master') {
+            $query->where('bidang', '2')
+                ->where(function ($q) {
+                    $q->whereNull('scope')
+                        ->orWhere('scope', 'not like', 'berkas_program_%');
+                });
+        }
+    }
 
     public function destroy(Request $request, string $resource)
     {
@@ -163,7 +174,8 @@ class BatchDeleteController extends Controller
         if ($bidang === 'admin') {
             abort_unless($user->role?->name === 'admin', 403, 'Hanya Administrator yang berwenang.');
         } else {
-            abort_unless($user->canEditBidang($bidang), 403, "Anda tidak memiliki hak akses ubah/hapus pada Bidang {$bidang}.");
+            $canDelete = $user->canEditBidang($bidang) || ($resource === 'disposisi' && $user->hasRole('waka_2'));
+            abort_unless($canDelete, 403, "Anda tidak memiliki hak akses ubah/hapus pada Bidang {$bidang}.");
         }
 
         $action = $request->input('action', 'selected');
@@ -171,6 +183,10 @@ class BatchDeleteController extends Controller
         if ($action === 'selected') {
             $ids = $request->input('ids', []);
             if (!is_array($ids) || empty($ids)) {
+                return back()->with('error', 'Tidak ada data yang dipilih untuk dihapus.');
+            }
+            $ids = array_values(array_filter(array_map('intval', $ids), fn ($id) => $id > 0));
+            if (empty($ids)) {
                 return back()->with('error', 'Tidak ada data yang dipilih untuk dihapus.');
             }
 
@@ -182,41 +198,73 @@ class BatchDeleteController extends Controller
                 }
             }
 
-            $records = $model::whereIn('id', $ids)->get();
+            $query = $model::whereIn('id', $ids);
+            $this->applyResourceScope($query, $resource);
+            $records = $query->get();
             $count = $records->count();
 
             if ($count === 0) {
                 return back()->with('error', 'Data yang dipilih tidak ditemukan.');
             }
 
-            DB::transaction(function () use ($records, $model, $ids, $fileColumns, $resource) {
-                // Hapus berkas fisik
-                foreach ($records as $record) {
-                    foreach ($fileColumns as $col) {
-                        $filePath = $record->{$col} ?? null;
-                        if ($filePath && Storage::disk('public')->exists($filePath)) {
-                            Storage::disk('public')->delete($filePath);
-                        }
+            $recordIds = $records->pluck('id')->all();
+            $filesToDelete = [];
+            foreach ($records as $record) {
+                foreach ($fileColumns as $col) {
+                    $filePath = $record->{$col} ?? null;
+                    if ($filePath) {
+                        $filesToDelete[] = $filePath;
                     }
                 }
+            }
 
+            DB::transaction(function () use ($model, $recordIds, $resource, &$filesToDelete) {
                 // Perlakuan khusus untuk data master
                 if ($resource === 'data-master') {
-                    ArsipDataMasterBaris::whereIn('arsip_id', $ids)->delete();
+                    ArsipDataMasterBaris::whereIn('arsip_id', $recordIds)->delete();
                 }
 
                 // Perlakuan khusus untuk penerimaan (cascade kuitansi konfirmasi jika ada)
                 if ($resource === 'penerimaan') {
-                    KonfirmasiMuzaki::whereIn('penerimaan_id', $ids)->delete();
+                    $konfQuery = KonfirmasiMuzaki::whereIn('penerimaan_id', $recordIds);
+                    foreach ((clone $konfQuery)->pluck('file_kuitansi')->filter() as $p) {
+                        $filesToDelete[] = $p;
+                    }
+                    $konfQuery->delete();
                 }
 
-                $model::whereIn('id', $ids)->delete();
+                if ($resource === 'pendistribusian') {
+                    $lampiran = ArsipLampiranFile::whereIn('parent_type', ['pendistribusian', 'spj_word_distribusi', 'word_pendistribusian'])
+                        ->whereIn('parent_id', $recordIds);
+                    foreach ((clone $lampiran)->pluck('file_path')->filter() as $p) {
+                        $filesToDelete[] = $p;
+                    }
+                    $lampiran->delete();
+                }
+
+                if ($resource === 'pendayagunaan') {
+                    $lampiran = ArsipLampiranFile::whereIn('parent_type', ['pendayagunaan', 'spj_word_dayaguna', 'word_pendayagunaan'])
+                        ->whereIn('parent_id', $recordIds);
+                    foreach ((clone $lampiran)->pluck('file_path')->filter() as $p) {
+                        $filesToDelete[] = $p;
+                    }
+                    $lampiran->delete();
+                }
+
+                $model::whereIn('id', $recordIds)->delete();
+
+                $pathsToPurge = $filesToDelete;
+                DB::afterCommit(static function () use ($pathsToPurge): void {
+                    foreach ($pathsToPurge as $filePath) {
+                        ArsipFileController::delete($filePath);
+                    }
+                });
             });
 
             ActivityLog::record(
                 'delete',
                 $bidang === 'admin' ? 'admin' : "bidang_{$bidang}",
-                implode(',', array_slice($ids, 0, 10)),
+                implode(',', array_slice($recordIds, 0, 10)),
                 "Menghapus {$count} data terpilih pada {$label}."
             );
 
@@ -224,6 +272,7 @@ class BatchDeleteController extends Controller
         } elseif ($action === 'all') {
             // Hapus Semua Data
             $query = $model::query();
+            $this->applyResourceScope($query, $resource);
 
             // Dukungan filter tahun/bulan jika dikirim dari request
             if ($request->filled('filter_tahun')) {
@@ -269,20 +318,21 @@ class BatchDeleteController extends Controller
                 return back()->with('info', "Tidak ada data {$label} yang dapat dihapus.");
             }
 
-            DB::transaction(function () use ($query, $model, $fileColumns, $resource) {
-                if (!empty($fileColumns)) {
-                    $query->chunkById(100, function ($chunk) use ($fileColumns) {
-                        foreach ($chunk as $rec) {
-                            foreach ($fileColumns as $col) {
-                                $filePath = $rec->{$col} ?? null;
-                                if ($filePath && Storage::disk('public')->exists($filePath)) {
-                                    Storage::disk('public')->delete($filePath);
-                                }
+            $filesToDelete = [];
+            if (!empty($fileColumns)) {
+                (clone $query)->chunkById(100, function ($chunk) use ($fileColumns, &$filesToDelete) {
+                    foreach ($chunk as $rec) {
+                        foreach ($fileColumns as $col) {
+                            $filePath = $rec->{$col} ?? null;
+                            if ($filePath) {
+                                $filesToDelete[] = $filePath;
                             }
                         }
-                    });
-                }
+                    }
+                });
+            }
 
+            DB::transaction(function () use ($query, $resource, &$filesToDelete) {
                 if ($resource === 'data-master') {
                     $masterIds = (clone $query)->pluck('id')->all();
                     ArsipDataMasterBaris::whereIn('arsip_id', $masterIds)->delete();
@@ -290,10 +340,41 @@ class BatchDeleteController extends Controller
 
                 if ($resource === 'penerimaan') {
                     $penerimaanIds = (clone $query)->pluck('id')->all();
-                    KonfirmasiMuzaki::whereIn('penerimaan_id', $penerimaanIds)->delete();
+                    $konfQuery = KonfirmasiMuzaki::whereIn('penerimaan_id', $penerimaanIds);
+                    foreach ((clone $konfQuery)->pluck('file_kuitansi')->filter() as $p) {
+                        $filesToDelete[] = $p;
+                    }
+                    $konfQuery->delete();
+                }
+
+                if ($resource === 'pendistribusian') {
+                    $distIds = (clone $query)->pluck('id')->all();
+                    $lampiran = ArsipLampiranFile::whereIn('parent_type', ['pendistribusian', 'spj_word_distribusi', 'word_pendistribusian'])
+                        ->whereIn('parent_id', $distIds);
+                    foreach ((clone $lampiran)->pluck('file_path')->filter() as $p) {
+                        $filesToDelete[] = $p;
+                    }
+                    $lampiran->delete();
+                }
+
+                if ($resource === 'pendayagunaan') {
+                    $dayaIds = (clone $query)->pluck('id')->all();
+                    $lampiran = ArsipLampiranFile::whereIn('parent_type', ['pendayagunaan', 'spj_word_dayaguna', 'word_pendayagunaan'])
+                        ->whereIn('parent_id', $dayaIds);
+                    foreach ((clone $lampiran)->pluck('file_path')->filter() as $p) {
+                        $filesToDelete[] = $p;
+                    }
+                    $lampiran->delete();
                 }
 
                 $query->delete();
+
+                $pathsToPurge = $filesToDelete;
+                DB::afterCommit(static function () use ($pathsToPurge): void {
+                    foreach ($pathsToPurge as $filePath) {
+                        ArsipFileController::delete($filePath);
+                    }
+                });
             });
 
             ActivityLog::record(

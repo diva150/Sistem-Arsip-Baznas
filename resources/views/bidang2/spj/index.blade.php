@@ -141,7 +141,7 @@
                                                 $isWordOnly = in_array($ext, ['doc', 'docx']);
                                             @endphp
                                             @if(!$isWordOnly)
-                                                <a class="btn btn-sm btn-outline-success px-2.5 py-1 shadow-xs fw-semibold d-inline-flex align-items-center" href="{{ asset('storage/'.$r['path']) }}" target="_blank" title="Buka berkas lampiran asli (PDF/Gambar)">
+                                                <a class="btn btn-sm btn-outline-success px-2.5 py-1 shadow-xs fw-semibold d-inline-flex align-items-center" href="{{ route('arsip.file', ['path' => $r['path']]) }}" target="_blank" title="Buka berkas lampiran asli (PDF/Gambar)">
                                                     <i class="bi bi-eye me-1"></i> Buka Lampiran
                                                 </a>
                                             @endif

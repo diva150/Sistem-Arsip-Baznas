@@ -86,7 +86,7 @@ class WordTableHelper
      */
     public static function createTableDocx(string $title, string $subtitle, array $headers, array $rows, string $creator = 'Pelaksana Administrasi Bidang 4'): string
     {
-        $tempPath = tempnam(sys_get_temp_dir(), 'docx_tbl_') . '.docx';
+        $tempPath = tempnam(sys_get_temp_dir(), 'docx_tbl_');
         $zip = new ZipArchive();
         if ($zip->open($tempPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new \RuntimeException('Gagal membuat berkas Word (.docx).');
@@ -208,7 +208,7 @@ class WordTableHelper
 
         $dom = new DOMDocument();
         libxml_use_internal_errors(true);
-        $dom->loadXML($xmlContent);
+        $dom->loadXML($xmlContent, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         libxml_clear_errors();
 
         $xpath = new DOMXPath($dom);

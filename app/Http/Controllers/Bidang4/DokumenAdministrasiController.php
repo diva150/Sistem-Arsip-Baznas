@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Bidang4;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\ArsipDokumenAdministrasi;
@@ -89,7 +90,7 @@ class DokumenAdministrasiController extends Controller
         if ($request->hasFile('file_dokumen')) {
             $file = $request->file('file_dokumen');
             $filename = 'DOK_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_dokumen'] = $file->storeAs('arsip/bidang4/dokumen', $filename, 'public');
+            $data['file_dokumen'] = $file->storeAs('arsip/bidang4/dokumen', $filename, ArsipFileController::DISK);
         }
 
         $data['created_by'] = Auth::id();
@@ -136,12 +137,10 @@ class DokumenAdministrasiController extends Controller
         $data['link_google_drive'] = WordTableHelper::normalizeUrl($data['link_google_drive'] ?? null);
 
         if ($request->hasFile('file_dokumen')) {
-            if ($dokumen->file_dokumen && Storage::disk('public')->exists($dokumen->file_dokumen)) {
-                Storage::disk('public')->delete($dokumen->file_dokumen);
-            }
+            ArsipFileController::delete($dokumen->file_dokumen);
             $file = $request->file('file_dokumen');
             $filename = 'DOK_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_dokumen'] = $file->storeAs('arsip/bidang4/dokumen', $filename, 'public');
+            $data['file_dokumen'] = $file->storeAs('arsip/bidang4/dokumen', $filename, ArsipFileController::DISK);
         }
 
         $dokumen->update($data);
@@ -161,9 +160,7 @@ class DokumenAdministrasiController extends Controller
         $judul = $dokumen->judul_dokumen;
         $id = $dokumen->id;
 
-        if ($dokumen->file_dokumen && Storage::disk('public')->exists($dokumen->file_dokumen)) {
-            Storage::disk('public')->delete($dokumen->file_dokumen);
-        }
+        ArsipFileController::delete($dokumen->file_dokumen);
 
         $dokumen->delete();
 
@@ -255,7 +252,7 @@ class DokumenAdministrasiController extends Controller
         $request->validate(['file_word' => 'required|file|mimes:docx|max:15360']);
         $file = $request->file('file_word');
         $parsed = WordTableHelper::parseDocx($file->getRealPath());
-        $savedPath = $file->storeAs('arsip/bidang4/dokumen', 'DOK_WORD_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName()), 'public');
+        $savedPath = $file->storeAs('arsip/bidang4/dokumen', 'DOK_WORD_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName()), ArsipFileController::DISK);
         $created = 0;
 
         if (!empty($parsed['tables'])) {

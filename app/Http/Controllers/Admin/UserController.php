@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\Role;
 use App\Models\ActivityLog;
+use App\Models\TrustedDeviceToken;
 use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
@@ -88,7 +89,8 @@ class UserController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        if (!empty($data['password'])) {
+        $passwordChanged = !empty($data['password']);
+        if ($passwordChanged) {
             $data['password'] = Hash::make($data['password']);
         } else {
             unset($data['password']);
@@ -96,6 +98,10 @@ class UserController extends Controller
 
         $data['is_active'] = $request->has('is_active');
         $user->update($data);
+
+        if ($passwordChanged || !$data['is_active']) {
+            TrustedDeviceToken::where('user_id', $user->id)->delete();
+        }
 
         ActivityLog::record(
             'update',
@@ -115,12 +121,14 @@ class UserController extends Controller
 
         $nama = $user->name;
         $uname = $user->username;
+        $userId = (string) $user->id;
+        TrustedDeviceToken::where('user_id', $user->id)->delete();
         $user->delete();
 
         ActivityLog::record(
             'delete',
             'pengaturan',
-            (string) $user->id,
+            $userId,
             "Menghapus akun pengguna: {$nama} ({$uname})."
         );
 

@@ -2,6 +2,7 @@
 
 namespace App\Support\Docx;
 
+use App\Support\WordTableHelper;
 use ZipArchive;
 
 class DocxGenerator
@@ -17,7 +18,7 @@ class DocxGenerator
     public function __construct()
     {
         $this->zip = new ZipArchive();
-        $this->tempPath = tempnam(sys_get_temp_dir(), 'docx_') . '.docx';
+        $this->tempPath = tempnam(sys_get_temp_dir(), 'docx_');
     }
 
     /**
@@ -841,48 +842,11 @@ class DocxGenerator
             return [];
         }
 
-        $zip = new ZipArchive();
-        if ($zip->open($filePath) !== true) {
-            return [];
-        }
-
-        $xmlContent = $zip->getFromName('word/document.xml');
-        $zip->close();
-
-        if (!$xmlContent) {
-            return [];
-        }
-
-        $dom = new \DOMDocument();
-        @$dom->loadXML($xmlContent);
-        $xpath = new \DOMXPath($dom);
-        $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
-
-        $tables = $xpath->query('//w:tbl');
+        $parsed = WordTableHelper::parseDocx($filePath);
         $bestRows = [];
 
-        // Find the data table (skip 2-column metadata or signature tables if a larger data table exists)
-        foreach ($tables as $tbl) {
-            $trList = $xpath->query('./w:tr', $tbl);
-            $parsedTable = [];
-            foreach ($trList as $tr) {
-                $tcList = $xpath->query('./w:tc', $tr);
-                $rowVals = [];
-                foreach ($tcList as $tc) {
-                    $tNodes = $xpath->query('.//w:t', $tc);
-                    $cellText = '';
-                    foreach ($tNodes as $tNode) {
-                        $cellText .= $tNode->nodeValue;
-                    }
-                    $rowVals[] = trim($cellText);
-                }
-                if (!empty(array_filter($rowVals, fn($v) => $v !== ''))) {
-                    $parsedTable[] = $rowVals;
-                }
-            }
-
+        foreach ($parsed['tables'] as $parsedTable) {
             if (count($parsedTable) >= 2) {
-                // Prefer tables with >= 3 columns or more rows
                 if (empty($bestRows) || count($parsedTable[0]) > count($bestRows[0]) || count($parsedTable) > count($bestRows)) {
                     $bestRows = $parsedTable;
                 }
@@ -891,7 +855,6 @@ class DocxGenerator
 
         if (count($bestRows) >= 2) {
             $headerRow = $bestRows[0];
-            // If first column is 'No' or 'NO', we can strip it if all subsequent rows have numeric index in col 0
             $stripFirstNo = (count($headerRow) > 2 && in_array(mb_strtolower(trim($headerRow[0])), ['no', 'no.', 'nomor']));
             if ($stripFirstNo) {
                 array_shift($headerRow);
@@ -935,25 +898,10 @@ class DocxGenerator
             }
         }
 
-        // Fallback: extract paragraphs if no table found
-        $pNodes = $xpath->query('//w:body/w:p');
-        $lines = [];
-        foreach ($pNodes as $p) {
-            $tNodes = $xpath->query('.//w:t', $p);
-            $line = '';
-            foreach ($tNodes as $t) {
-                $line .= $t->nodeValue;
-            }
-            $line = trim($line);
-            if ($line !== '') {
-                $lines[] = $line;
-            }
-        }
-
-        if (!empty($lines)) {
+        if (!empty($parsed['paragraphs'])) {
             $headers = ['Kategori / Bagian', 'Isi Rincian Dokumen Word', 'Keterangan'];
             $dataRows = [];
-            foreach ($lines as $idx => $ln) {
+            foreach ($parsed['paragraphs'] as $idx => $ln) {
                 if (str_contains($ln, ':')) {
                     [$k, $v] = array_map('trim', explode(':', $ln, 2));
                     $dataRows[] = [

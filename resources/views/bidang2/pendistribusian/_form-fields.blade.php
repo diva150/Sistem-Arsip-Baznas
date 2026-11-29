@@ -309,7 +309,7 @@
             <label class="form-label small fw-semibold">Berkas &amp; Foto Terunggah</label>
             <div class="d-flex flex-wrap gap-2">
                 @foreach($a->lampiranFiles as $lf)
-                    <a href="{{ asset('storage/' . $lf->file_path) }}" target="_blank" class="badge text-bg-light border text-decoration-none">
+                    <a href="{{ route('arsip.file', ['path' => $lf->file_path]) }}" target="_blank" class="badge text-bg-light border text-decoration-none">
                         <i class="bi bi-paperclip"></i> {{ $lf->file_title ? $lf->file_title . ': ' : '' }}{{ \Illuminate\Support\Str::limit($lf->file_name, 28) }}
                     </a>
                 @endforeach

@@ -180,7 +180,7 @@
                                 </td>
                                 <td class="text-center">
                                     @if($t->file_bukti)
-                                        <a href="{{ asset('storage/' . $t->file_bukti) }}" target="_blank" class="btn btn-sm btn-outline-primary py-1 px-2" title="Lihat Bukti Kuitansi">
+                                        <a href="{{ route('arsip.file', ['path' => $t->file_bukti]) }}" target="_blank" class="btn btn-sm btn-outline-primary py-1 px-2" title="Lihat Bukti Kuitansi">
                                             <i class="bi bi-file-earmark-text"></i> Bukti
                                         </a>
                                     @else

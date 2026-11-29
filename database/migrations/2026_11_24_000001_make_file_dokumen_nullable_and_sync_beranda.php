@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -9,7 +10,13 @@ return new class extends Migration
     public function up(): void
     {
         if (Schema::hasTable('arsip_dokumen_administrasi')) {
-            DB::statement("ALTER TABLE arsip_dokumen_administrasi MODIFY COLUMN file_dokumen VARCHAR(255) NULL");
+            if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+                DB::statement("ALTER TABLE arsip_dokumen_administrasi MODIFY COLUMN file_dokumen VARCHAR(255) NULL");
+            } else {
+                Schema::table('arsip_dokumen_administrasi', function (Blueprint $table) {
+                    $table->string('file_dokumen', 255)->nullable()->change();
+                });
+            }
         }
 
         if (Schema::hasTable('pengaturan_beranda')) {

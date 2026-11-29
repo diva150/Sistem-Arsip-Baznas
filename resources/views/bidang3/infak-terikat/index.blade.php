@@ -278,7 +278,7 @@
                                                     data-nominal="Rp {{ number_format($k->total_anggaran, 0, ',', '.') }}">
                                                 <i class="bi bi-eye"></i>
                                             </button>
-                                            <a href="{{ route('bidang2.pendistribusian.show', $k) }}"
+                                            <a href="{{ ($k->source ?? 'pendistribusian') === 'pendayagunaan' ? route('bidang2.pendayagunaan.show', $k->id) : route('bidang2.pendistribusian.show', $k->id) }}"
                                                class="btn btn-sm btn-outline-success py-0 px-2" title="Buka Arsip di Bidang 2">
                                                 <i class="bi bi-box-arrow-up-right"></i>
                                             </a>

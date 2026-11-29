@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\TableExcelController;
 use App\Http\Controllers\BatchDeleteController;
@@ -67,6 +68,7 @@ Route::middleware('auth')->group(function () {
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('arsip-file/{path}', [ArsipFileController::class, 'show'])->where('path', '.*')->name('arsip.file');
     Route::get('excel/{resource}', [TableExcelController::class, 'export'])->name('excel.export');
     Route::post('excel/{resource}', [TableExcelController::class, 'import'])->name('excel.import');
     Route::post('batch-delete/{resource}', [BatchDeleteController::class, 'destroy'])->name('batch-delete.destroy');
@@ -77,7 +79,7 @@ Route::middleware('auth')->group(function () {
     Route::get('arsip-spj', [ArsipSpjController::class, 'spj'])->middleware('role:ketua,waka_2,waka_3,pelaksana_pendistribusian,pelaksana_pendayagunaan,pelaksana_keuangan,pelaksana_pelaporan_keuangan')->name('bidang2.spj.index');
 
     // SPJ Word Export/Import & Multi-Photo Generator Routes
-    Route::post('arsip-spj/generate-word', [ArsipSpjController::class, 'generateSpjDocx'])->middleware('role:ketua,waka_2,waka_3,pelaksana_pendistribusian,pelaksana_pendayagunaan,pelaksana_keuangan,pelaksana_pelaporan_keuangan')->name('bidang2.spj.generate-word');
+    Route::post('arsip-spj/generate-word', [ArsipSpjController::class, 'generateSpjDocx'])->middleware('bidang.access:2')->name('bidang2.spj.generate-word');
     Route::get('arsip-spj/{module}/{id}/export-word', [ArsipSpjController::class, 'exportWord'])->middleware('bidang.access:2')->name('bidang2.spj.export-word');
     Route::post('arsip-spj/{module}/{id}/import-word', [ArsipSpjController::class, 'importWord'])->middleware('bidang.access:2')->name('bidang2.spj.import-word');
     Route::get('arsip-spj/{module}/{id}/word-file/{file}', [ArsipSpjController::class, 'downloadSpjWord'])->middleware('bidang.access:2')->name('bidang2.spj.download-word');

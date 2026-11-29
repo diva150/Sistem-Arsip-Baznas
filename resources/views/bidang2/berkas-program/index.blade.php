@@ -654,6 +654,30 @@
                 </div>
             @endif
         </div>
+    @else
+        <div class="card card-custom border-0 shadow-sm mb-3">
+            <div class="card-body py-5 text-center">
+                <i class="bi bi-table text-muted d-block mb-2" style="font-size: 2.5rem;"></i>
+                <h6 class="fw-bold text-dark mb-1">Belum Ada Tabel Pendukung untuk {{ $activeProgram['name'] }}</h6>
+                <p class="text-muted small mb-3">
+                    Inisialisasi tabel bawaan dan sinkronkan nama mustahik, atau buat tabel pendukung baru secara manual.
+                </p>
+                @if($canManage)
+                    <div class="d-inline-flex flex-wrap justify-content-center gap-2">
+                        <form action="{{ route('bidang2.berkas-program.sync-mustahik') }}" method="POST" class="d-inline">
+                            @csrf
+                            <input type="hidden" name="program" value="{{ $activeProgramKey }}">
+                            <button type="submit" class="btn btn-baznas btn-sm px-3 fw-semibold">
+                                <i class="bi bi-arrow-repeat me-1"></i> Inisialisasi Tabel &amp; Sinkronkan Mustahik
+                            </button>
+                        </form>
+                        <button type="button" class="btn btn-outline-success btn-sm px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#modalBuatTabelBaru">
+                            <i class="bi bi-plus-circle me-1"></i> Buat Tabel Baru
+                        </button>
+                    </div>
+                @endif
+            </div>
+        </div>
     @endif
 
 </div>
@@ -869,10 +893,12 @@
         </form>
     </div>
 </div>
+@endif
 
 {{-- =====================================================================
      MODAL 5: BUAT TABEL BARU PADA PROGRAM
      ===================================================================== --}}
+@if($canManage)
 <div class="modal fade" id="modalBuatTabelBaru" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form class="modal-content border-0 shadow-lg" action="{{ route('bidang2.berkas-program.table.store') }}" method="POST">

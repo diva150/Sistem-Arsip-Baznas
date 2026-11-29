@@ -16,7 +16,7 @@ class LampiranUploadTest extends TestCase
 
     public function test_multiple_documents_are_saved_without_overwriting(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $arsip = new ArsipPendistribusian;
         $arsip->id = 7;
         $request = Request::create('/', 'POST', [], [], [
@@ -30,6 +30,6 @@ class LampiranUploadTest extends TestCase
 
         $this->assertSame(2, ArsipLampiranFile::count());
         $this->assertCount(2, ArsipLampiranFile::pluck('file_path')->unique());
-        ArsipLampiranFile::pluck('file_path')->each(fn ($path) => Storage::disk('public')->assertExists($path));
+        ArsipLampiranFile::pluck('file_path')->each(fn ($path) => Storage::disk('local')->assertExists($path));
     }
 }

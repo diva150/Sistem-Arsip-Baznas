@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Bidang1;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\PenerimaanPengumpulan;
 use App\Models\Muzaki;
 use App\Models\ActivityLog;
+use App\Support\IndonesianParser;
 use App\Support\Xlsx;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -116,7 +118,7 @@ class InfakController extends Controller
         if ($request->hasFile('file_bukti')) {
             $file = $request->file('file_bukti');
             $filename = 'INFAK_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $recordData['file_bukti'] = $file->storeAs('arsip/bidang1/penerimaan', $filename, 'public');
+            $recordData['file_bukti'] = $file->storeAs('arsip/bidang1/penerimaan', $filename, ArsipFileController::DISK);
         }
 
         $penerimaan = PenerimaanPengumpulan::create($recordData);
@@ -168,12 +170,10 @@ class InfakController extends Controller
         ];
 
         if ($request->hasFile('file_bukti')) {
-            if ($infak->file_bukti && Storage::disk('public')->exists($infak->file_bukti)) {
-                Storage::disk('public')->delete($infak->file_bukti);
-            }
+            ArsipFileController::delete($infak->file_bukti);
             $file = $request->file('file_bukti');
             $filename = 'INFAK_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $recordData['file_bukti'] = $file->storeAs('arsip/bidang1/penerimaan', $filename, 'public');
+            $recordData['file_bukti'] = $file->storeAs('arsip/bidang1/penerimaan', $filename, ArsipFileController::DISK);
         }
 
         $infak->update($recordData);
@@ -192,9 +192,7 @@ class InfakController extends Controller
     public function destroy(PenerimaanPengumpulan $infak)
     {
         $no = $infak->nomor_bukti;
-        if ($infak->file_bukti && Storage::disk('public')->exists($infak->file_bukti)) {
-            Storage::disk('public')->delete($infak->file_bukti);
-        }
+        ArsipFileController::delete($infak->file_bukti);
 
         $infak->delete();
 
@@ -313,7 +311,8 @@ class InfakController extends Controller
 
                 $tgl = isset($bestCols['tanggal']) && isset($row[$bestCols['tanggal']]) ? $this->parseTanggal($row[$bestCols['tanggal']]) : now()->toDateString();
                 $ket = isset($bestCols['keterangan']) && isset($row[$bestCols['keterangan']]) ? trim((string)$row[$bestCols['keterangan']]) : 'Penerimaan Infak';
-                $noBukti = isset($bestCols['nomor_bukti']) && isset($row[$bestCols['nomor_bukti']]) ? trim((string)$row[$bestCols['nomor_bukti']]) : 'INF-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4));
+                $rawNoBukti = isset($bestCols['nomor_bukti']) && isset($row[$bestCols['nomor_bukti']]) ? trim((string)$row[$bestCols['nomor_bukti']]) : '';
+                $noBukti = $rawNoBukti !== '' ? $rawNoBukti : ('INF-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(4))));
 
                 $valInfak = isset($bestCols['infak']) ? $this->parseNominal($row[$bestCols['infak']] ?? 0) : 0;
                 $valTerikat = isset($bestCols['terikat']) ? $this->parseNominal($row[$bestCols['terikat']] ?? 0) : 0;
@@ -378,39 +377,11 @@ class InfakController extends Controller
 
     private function parseTanggal($val): ?string
     {
-        if ($val === null || trim((string)$val) === '') return null;
-        $str = trim((string)$val);
-        if (is_numeric($str) && (float)$str > 20000 && (float)$str < 80000) {
-            $unix = ((float)$str - 25569) * 86400;
-            return date('Y-m-d', (int)$unix);
-        }
-        try {
-            return Carbon::parse($str)->format('Y-m-d');
-        } catch (\Throwable) {
-            return null;
-        }
+        return IndonesianParser::date($val);
     }
 
     private function parseNominal($val): float
     {
-        if ($val === null || trim((string)$val) === '') return 0.0;
-        $str = trim((string)$val);
-        $clean = preg_replace('/[^\d,\.\-]/', '', $str);
-        if ($clean === '' || $clean === '-') return 0.0;
-        if (preg_match('/^-?\d{1,3}(\.\d{3})+(,\d+)?$/', $clean)) {
-            $clean = str_replace('.', '', $clean);
-            $clean = str_replace(',', '.', $clean);
-            return (float) $clean;
-        }
-        if (preg_match('/^-?\d{1,3}(,\d{3})+(\.\d+)?$/', $clean)) {
-            $clean = str_replace(',', '', $clean);
-            return (float) $clean;
-        }
-        if (substr_count($clean, ',') === 1 && substr_count($clean, '.') === 0) {
-            $clean = str_replace(',', '.', $clean);
-            return (float) $clean;
-        }
-        $clean = str_replace(',', '', $clean);
-        return (float) $clean;
+        return IndonesianParser::number($val);
     }
 }

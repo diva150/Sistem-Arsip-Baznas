@@ -118,7 +118,7 @@
                     @if($penerimaan->file_bukti)
                         @php
                             $ext = strtolower(pathinfo($penerimaan->file_bukti, PATHINFO_EXTENSION));
-                            $filePath = asset('storage/' . $penerimaan->file_bukti);
+                            $filePath = route('arsip.file', ['path' => $penerimaan->file_bukti]);
                         @endphp
                         <div class="p-3 bg-light rounded-3 border mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                             <div>

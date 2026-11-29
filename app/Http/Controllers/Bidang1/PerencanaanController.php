@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Bidang1;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\ArsipPerencanaanBidang1;
@@ -51,7 +52,7 @@ class PerencanaanController extends Controller
         if ($request->hasFile('file_dokumen')) {
             $file = $request->file('file_dokumen');
             $filename = 'REN_B1_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_dokumen'] = $file->storeAs('arsip/bidang1/perencanaan', $filename, 'public');
+            $data['file_dokumen'] = $file->storeAs('arsip/bidang1/perencanaan', $filename, ArsipFileController::DISK);
         }
 
         $rencana = ArsipPerencanaanBidang1::create($data);
@@ -82,12 +83,10 @@ class PerencanaanController extends Controller
         ]);
 
         if ($request->hasFile('file_dokumen')) {
-            if ($perencanaan->file_dokumen && Storage::disk('public')->exists($perencanaan->file_dokumen)) {
-                Storage::disk('public')->delete($perencanaan->file_dokumen);
-            }
+            ArsipFileController::delete($perencanaan->file_dokumen);
             $file = $request->file('file_dokumen');
             $filename = 'REN_B1_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_dokumen'] = $file->storeAs('arsip/bidang1/perencanaan', $filename, 'public');
+            $data['file_dokumen'] = $file->storeAs('arsip/bidang1/perencanaan', $filename, ArsipFileController::DISK);
         }
 
         $perencanaan->update($data);
@@ -106,9 +105,7 @@ class PerencanaanController extends Controller
     {
         $judul = $perencanaan->judul_dokumen;
 
-        if ($perencanaan->file_dokumen && Storage::disk('public')->exists($perencanaan->file_dokumen)) {
-            Storage::disk('public')->delete($perencanaan->file_dokumen);
-        }
+        ArsipFileController::delete($perencanaan->file_dokumen);
 
         $perencanaan->delete();
 

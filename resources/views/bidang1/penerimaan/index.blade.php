@@ -321,7 +321,7 @@
                                 </td>
                                 <td class="text-center px-3 py-2">
                                     @if($item->file_bukti)
-                                        <a href="{{ asset('storage/' . $item->file_bukti) }}" target="_blank" class="btn btn-sm btn-outline-success px-2 py-1 shadow-xs" title="Unduh / Lihat Berkas Bukti">
+                                        <a href="{{ route('arsip.file', ['path' => $item->file_bukti]) }}" target="_blank" class="btn btn-sm btn-outline-success px-2 py-1 shadow-xs" title="Unduh / Lihat Berkas Bukti">
                                             <i class="bi bi-file-earmark-pdf-fill"></i>
                                         </a>
                                     @else
@@ -403,7 +403,7 @@
                                                                     <td class="py-2 text-truncate" style="max-width: 200px;">{{ $konf->catatan ?: '—' }}</td>
                                                                     <td class="text-center py-2">
                                                                         @if($konf->file_kuitansi)
-                                                                            <a href="{{ asset('storage/' . $konf->file_kuitansi) }}" target="_blank" class="btn btn-sm btn-outline-success px-2 py-0" title="Unduh Kuitansi">
+                                                                            <a href="{{ route('arsip.file', ['path' => $konf->file_kuitansi]) }}" target="_blank" class="btn btn-sm btn-outline-success px-2 py-0" title="Unduh Kuitansi">
                                                                                 <i class="bi bi-file-earmark-pdf"></i>
                                                                             </a>
                                                                         @else

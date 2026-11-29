@@ -117,7 +117,7 @@
                     </h6>
                 </div>
                 <div class="card-body p-3 text-center">
-                    <img src="{{ asset('storage/' . $arsip->file_foto_usaha) }}" class="img-fluid rounded shadow-sm" style="max-height: 280px; object-fit: contain;" alt="Foto Usaha">
+                    <img src="{{ route('arsip.file', ['path' => $arsip->file_foto_usaha]) }}" class="img-fluid rounded shadow-sm" style="max-height: 280px; object-fit: contain;" alt="Foto Usaha">
                 </div>
             </div>
             @endif
@@ -136,7 +136,7 @@
                             <span class="fw-semibold small">{{ $arsip->file_dokumen ? basename($arsip->file_dokumen) : 'Berkas Pendukung / BAST' }}</span>
                         </div>
                         @if($arsip->file_dokumen)
-                            <a href="{{ asset('storage/' . $arsip->file_dokumen) }}" target="_blank" class="btn btn-sm btn-outline-success">
+                            <a href="{{ route('arsip.file', ['path' => $arsip->file_dokumen]) }}" target="_blank" class="btn btn-sm btn-outline-success">
                                 <i class="bi bi-download me-1"></i>Unduh
                             </a>
                         @else
@@ -161,8 +161,8 @@
                             <div class="card h-100 border shadow-sm overflow-hidden">
                                 @php $isImg = str_starts_with($file->mime_type, 'image/'); @endphp
                                 @if($isImg)
-                                    <a href="{{ asset('storage/' . $file->file_path) }}" target="_blank">
-                                        <img src="{{ asset('storage/' . $file->file_path) }}" class="card-img-top" style="height: 100px; object-fit: cover;" alt="{{ $file->file_name }}">
+                                    <a href="{{ route('arsip.file', ['path' => $file->file_path]) }}" target="_blank">
+                                        <img src="{{ route('arsip.file', ['path' => $file->file_path]) }}" class="card-img-top" style="height: 100px; object-fit: cover;" alt="{{ $file->file_name }}">
                                     </a>
                                 @else
                                     <div class="p-3 text-center bg-light" style="height: 100px; display:flex; align-items:center; justify-content:center;">
@@ -171,7 +171,7 @@
                                 @endif
                                 <div class="card-body p-2 text-center">
                                     <small class="fw-semibold text-truncate d-block" title="{{ $file->file_name }}">{{ $file->file_name }}</small>
-                                    <a href="{{ asset('storage/' . $file->file_path) }}" target="_blank" class="btn btn-sm btn-link p-0 small text-decoration-none">
+                                    <a href="{{ route('arsip.file', ['path' => $file->file_path]) }}" target="_blank" class="btn btn-sm btn-link p-0 small text-decoration-none">
                                         <i class="bi bi-box-arrow-up-right me-1"></i>Buka
                                     </a>
                                 </div>

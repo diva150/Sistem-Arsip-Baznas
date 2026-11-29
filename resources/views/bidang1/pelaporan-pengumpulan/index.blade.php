@@ -155,7 +155,7 @@
                                 </td>
                                 <td class="text-center py-3">
                                     @if($row['file'])
-                                        <a href="{{ asset('storage/'.$row['file']) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success px-2 py-1 shadow-sm" title="Periksa Bukti">
+                                        <a href="{{ route('arsip.file', ['path' => $row['file']]) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success px-2 py-1 shadow-sm" title="Periksa Bukti">
                                             <i class="bi bi-file-earmark-pdf"></i>
                                         </a>
                                     @else

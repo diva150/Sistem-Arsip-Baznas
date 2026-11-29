@@ -4,12 +4,16 @@
 @section('page_title', 'Edit Baris Data: ' . $arsip->nama_tabel)
 
 @section('content')
+@php
+    $safeRedirectTo = \App\Http\Controllers\Bidang2\ArsipDataMasterController::safeRedirect(request('redirect_to'));
+    $backUrl = $safeRedirectTo ?? route('bidang2.data-master.show', $arsip);
+@endphp
 <div class="container-fluid px-0">
 
     <div class="card page-header-card border-0 mb-3 text-white">
         <div class="card-body p-4 text-white">
             <div class="d-flex align-items-center gap-3">
-                <a href="{{ request('redirect_to', route('bidang2.data-master.show', $arsip)) }}" class="btn btn-outline-light btn-sm">
+                <a href="{{ $backUrl }}" class="btn btn-outline-light btn-sm">
                     <i class="bi bi-arrow-left"></i>
                 </a>
                 <div>
@@ -41,8 +45,8 @@
                     <form action="{{ route('bidang2.data-master.baris.update', [$arsip, $baris]) }}" method="POST">
                         @csrf
                         @method('PUT')
-                        @if(request('redirect_to'))
-                            <input type="hidden" name="redirect_to" value="{{ request('redirect_to') }}">
+                        @if($safeRedirectTo)
+                            <input type="hidden" name="redirect_to" value="{{ $safeRedirectTo }}">
                         @endif
 
                         @foreach($kolom as $kol)
@@ -62,7 +66,7 @@
                             <button type="submit" class="btn btn-baznas px-5">
                                 <i class="bi bi-save-fill me-2"></i> Simpan Perubahan
                             </button>
-                            <a href="{{ request('redirect_to', route('bidang2.data-master.show', $arsip)) }}" class="btn btn-outline-secondary">
+                            <a href="{{ $backUrl }}" class="btn btn-outline-secondary">
                                 <i class="bi bi-x-circle me-1"></i> Batal
                             </a>
                         </div>

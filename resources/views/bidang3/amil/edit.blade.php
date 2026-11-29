@@ -84,7 +84,7 @@
                                 <input type="file" name="file_bukti" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
                                 @if($amil->file_bukti)
                                     <div class="form-text small mt-1">
-                                        File saat ini: <a href="{{ asset('storage/' . $amil->file_bukti) }}" target="_blank">Lihat Berkas</a>
+                                        File saat ini: <a href="{{ route('arsip.file', ['path' => $amil->file_bukti]) }}" target="_blank">Lihat Berkas</a>
                                     </div>
                                 @endif
                             </div>

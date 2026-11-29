@@ -209,7 +209,7 @@
                                 </td>
                                 <td class="text-center py-3">
                                     @if($row->file_bast)
-                                        <a href="{{ asset('storage/' . $row->file_bast) }}" target="_blank" class="btn btn-sm btn-outline-success px-2 py-1 shadow-sm" title="Lihat BAST">
+                                        <a href="{{ route('arsip.file', ['path' => $row->file_bast]) }}" target="_blank" class="btn btn-sm btn-outline-success px-2 py-1 shadow-sm" title="Lihat BAST">
                                             <i class="bi bi-file-earmark-check"></i>
                                         </a>
                                     @else

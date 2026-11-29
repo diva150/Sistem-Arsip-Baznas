@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Bidang1;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\PenerimaanZakatFitrah;
 use App\Models\Muzaki;
+use App\Support\IndonesianParser;
 use App\Support\Xlsx;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -80,7 +82,7 @@ class ZakatFitrahController extends Controller
         if ($request->hasFile('file_bukti')) {
             $file = $request->file('file_bukti');
             $filename = 'FITRAH_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_bukti'] = $file->storeAs('arsip/bidang1/fitrah', $filename, 'public');
+            $data['file_bukti'] = $file->storeAs('arsip/bidang1/fitrah', $filename, ArsipFileController::DISK);
         }
 
         $fitrah = PenerimaanZakatFitrah::create($data);
@@ -119,12 +121,10 @@ class ZakatFitrahController extends Controller
         ]);
 
         if ($request->hasFile('file_bukti')) {
-            if ($fitrah->file_bukti && Storage::disk('public')->exists($fitrah->file_bukti)) {
-                Storage::disk('public')->delete($fitrah->file_bukti);
-            }
+            ArsipFileController::delete($fitrah->file_bukti);
             $file = $request->file('file_bukti');
             $filename = 'FITRAH_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_bukti'] = $file->storeAs('arsip/bidang1/fitrah', $filename, 'public');
+            $data['file_bukti'] = $file->storeAs('arsip/bidang1/fitrah', $filename, ArsipFileController::DISK);
         }
 
         $fitrah->update($data);
@@ -144,9 +144,7 @@ class ZakatFitrahController extends Controller
     {
         $nama = $fitrah->nama_upz_muzaki;
 
-        if ($fitrah->file_bukti && Storage::disk('public')->exists($fitrah->file_bukti)) {
-            Storage::disk('public')->delete($fitrah->file_bukti);
-        }
+        ArsipFileController::delete($fitrah->file_bukti);
 
         $fitrah->delete();
 
@@ -207,61 +205,20 @@ class ZakatFitrahController extends Controller
     }
 
     /**
+     * Normalisasi angka rupiah/berat/liter Indonesia & internasional pada impor Zakat Fitrah.
+     */
+    public static function parseFitrahNumber(mixed $val): float
+    {
+        return IndonesianParser::number($val);
+    }
+
+    /**
      * Parsing baris-baris spreadsheet zakat fitrah secara cerdas
      */
     public function parseFitrahRows(array $rows, int $userId): array
     {
-        $cleanNumber = function ($val): float {
-            if ($val === null || $val === '' || $val === '-' || $val === '#VALUE!') {
-                return 0.0;
-            }
-            $s = trim((string) $val);
-            $s = str_ireplace(['rp', ' ', 'kg', 'lter', 'liter'], '', $s);
-            if (str_contains($s, ',') && str_contains($s, '.')) {
-                $s = str_replace('.', '', $s);
-                $s = str_replace(',', '.', $s);
-            } elseif (str_contains($s, ',')) {
-                $s = str_replace(',', '.', $s);
-            }
-            return (float) (preg_replace('/[^0-9.-]/', '', $s) ?: 0.0);
-        };
-
-        $parseDate = function ($val, int $defaultYear): string {
-            if ($val === null || $val === '') {
-                return sprintf('%04d-01-01', $defaultYear);
-            }
-            $val = trim((string) $val);
-            if (is_numeric($val) && (float)$val > 30000 && (float)$val < 60000) {
-                return date('Y-m-d', (int) round(((float)$val - 25569) * 86400));
-            }
-            if (preg_match('/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/', $val, $m)) {
-                return sprintf('%04d-%02d-%02d', (int)$m[1], (int)$m[2], (int)$m[3]);
-            }
-            if (preg_match('/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/', $val, $m)) {
-                return sprintf('%04d-%02d-%02d', (int)$m[3], (int)$m[2], (int)$m[1]);
-            }
-            $bulanIndo = [
-                'januari' => 1, 'februari' => 2, 'maret' => 3, 'april' => 4,
-                'mei' => 5, 'juni' => 6, 'juli' => 7, 'agustus' => 8,
-                'september' => 9, 'oktober' => 10, 'november' => 11, 'desember' => 12,
-                'jan' => 1, 'feb' => 2, 'mar' => 3, 'apr' => 4, 'jun' => 6,
-                'jul' => 7, 'agu' => 8, 'sep' => 9, 'okt' => 10, 'nov' => 11, 'des' => 12,
-            ];
-            $low = strtolower($val);
-            foreach ($bulanIndo as $bName => $bNum) {
-                if (str_contains($low, $bName)) {
-                    preg_match_all('/\d+/', $val, $digits);
-                    $nums = $digits[0] ?? [];
-                    $d = isset($nums[0]) ? (int)$nums[0] : 1;
-                    $y = isset($nums[1]) ? (int)$nums[1] : $defaultYear;
-                    if ($d > 31 && $y <= 31) { [$d, $y] = [$y, $d]; }
-                    if ($y < 100) $y += 2000;
-                    return sprintf('%04d-%02d-%02d', $y, $bNum, min(31, max(1, $d)));
-                }
-            }
-            $time = strtotime($val);
-            return $time ? date('Y-m-d', $time) : sprintf('%04d-01-01', $defaultYear);
-        };
+        $cleanNumber = static fn ($val): float => IndonesianParser::number($val);
+        $parseDate = static fn ($val, int $defaultYear): string => IndonesianParser::date($val, $defaultYear) ?? sprintf('%04d-01-01', $defaultYear);
 
         // 1. Deteksi Tahun Hijriah dan Masehi dari teks kop/header
         $tahunHijriah = '1447';

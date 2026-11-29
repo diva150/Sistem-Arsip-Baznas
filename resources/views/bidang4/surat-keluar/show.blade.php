@@ -106,7 +106,7 @@
                         <i class="bi bi-file-earmark-pdf text-danger me-2"></i>Pratinjau Berkas Digital
                     </h6>
                     @if($surat_keluar->file_surat)
-                        <a href="{{ asset('storage/' . $surat_keluar->file_surat) }}" target="_blank" class="btn btn-sm btn-baznas">
+                        <a href="{{ route('arsip.file', ['path' => $surat_keluar->file_surat]) }}" target="_blank" class="btn btn-sm btn-baznas">
                             <i class="bi bi-download me-1"></i> Unduh Berkas
                         </a>
                     @endif
@@ -115,14 +115,14 @@
                     @if($surat_keluar->file_surat)
                         @php $ext = strtolower(pathinfo($surat_keluar->file_surat, PATHINFO_EXTENSION)); @endphp
                         @if(in_array($ext, ['jpg', 'jpeg', 'png']))
-                            <img src="{{ asset('storage/' . $surat_keluar->file_surat) }}" alt="Surat Keluar" class="img-fluid rounded border shadow-sm" style="max-height: 600px;">
+                            <img src="{{ route('arsip.file', ['path' => $surat_keluar->file_surat]) }}" alt="Surat Keluar" class="img-fluid rounded border shadow-sm" style="max-height: 600px;">
                         @elseif($ext === 'pdf')
-                            <iframe src="{{ asset('storage/' . $surat_keluar->file_surat) }}" class="w-100 rounded border" style="height: 600px;"></iframe>
+                            <iframe src="{{ route('arsip.file', ['path' => $surat_keluar->file_surat]) }}" class="w-100 rounded border" style="height: 600px;"></iframe>
                         @else
                             <div class="py-5 text-muted">
                                 <i class="bi bi-file-earmark-word fs-1 text-primary d-block mb-2"></i>
                                 Dokumen berformat <strong>.{{ $ext }}</strong><br>
-                                <a href="{{ asset('storage/' . $surat_keluar->file_surat) }}" class="btn btn-outline-primary btn-sm mt-3">
+                                <a href="{{ route('arsip.file', ['path' => $surat_keluar->file_surat]) }}" class="btn btn-outline-primary btn-sm mt-3">
                                     <i class="bi bi-download me-1"></i> Unduh untuk Membuka
                                 </a>
                             </div>

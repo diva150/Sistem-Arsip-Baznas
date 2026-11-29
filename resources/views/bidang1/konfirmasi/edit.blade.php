@@ -73,7 +73,7 @@
                         <label class="form-label small fw-semibold">Ganti Berkas Kuitansi / Bukti Kirim</label>
                         @if($konfirmasi->file_kuitansi)
                             <div class="mb-1">
-                                <a href="{{ asset('storage/' . $konfirmasi->file_kuitansi) }}" target="_blank" class="small text-success">
+                                <a href="{{ route('arsip.file', ['path' => $konfirmasi->file_kuitansi]) }}" target="_blank" class="small text-success">
                                     <i class="bi bi-file-earmark-check"></i> Berkas tersimpan saat ini
                                 </a>
                             </div>

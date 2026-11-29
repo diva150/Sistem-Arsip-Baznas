@@ -296,7 +296,7 @@
                                 <td class="py-3 text-muted small" style="max-width: 200px;">{{ Str::limit($row->keterangan, 35) ?: '-' }}</td>
                                 <td class="text-center py-3">
                                     @if($row->file_bukti)
-                                        <a href="{{ asset('storage/' . $row->file_bukti) }}" target="_blank" class="btn btn-sm btn-outline-success px-2 py-1 shadow-sm" title="Unduh Berkas Rekap">
+                                        <a href="{{ route('arsip.file', ['path' => $row->file_bukti]) }}" target="_blank" class="btn btn-sm btn-outline-success px-2 py-1 shadow-sm" title="Unduh Berkas Rekap">
                                              <i class="bi bi-file-earmark-arrow-down"></i>
                                         </a>
                                     @else

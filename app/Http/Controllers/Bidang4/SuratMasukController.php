@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Bidang4;
 
+use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\ArsipSuratMasuk;
@@ -86,7 +87,7 @@ class SuratMasukController extends Controller
         if ($request->hasFile('file_surat')) {
             $file = $request->file('file_surat');
             $filename = 'SM_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_surat'] = $file->storeAs('arsip/bidang4/surat_masuk', $filename, 'public');
+            $data['file_surat'] = $file->storeAs('arsip/bidang4/surat_masuk', $filename, ArsipFileController::DISK);
         }
 
         $data['created_by'] = Auth::id();
@@ -133,12 +134,10 @@ class SuratMasukController extends Controller
         $data['link_google_drive'] = WordTableHelper::normalizeUrl($data['link_google_drive'] ?? null);
 
         if ($request->hasFile('file_surat')) {
-            if ($surat_masuk->file_surat && Storage::disk('public')->exists($surat_masuk->file_surat)) {
-                Storage::disk('public')->delete($surat_masuk->file_surat);
-            }
+            ArsipFileController::delete($surat_masuk->file_surat);
             $file = $request->file('file_surat');
             $filename = 'SM_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-            $data['file_surat'] = $file->storeAs('arsip/bidang4/surat_masuk', $filename, 'public');
+            $data['file_surat'] = $file->storeAs('arsip/bidang4/surat_masuk', $filename, ArsipFileController::DISK);
         }
 
         $surat_masuk->update($data);
@@ -158,9 +157,7 @@ class SuratMasukController extends Controller
         $nomor = $surat_masuk->nomor_surat;
         $id = $surat_masuk->id;
 
-        if ($surat_masuk->file_surat && Storage::disk('public')->exists($surat_masuk->file_surat)) {
-            Storage::disk('public')->delete($surat_masuk->file_surat);
-        }
+        ArsipFileController::delete($surat_masuk->file_surat);
 
         $surat_masuk->delete();
 
@@ -247,7 +244,7 @@ class SuratMasukController extends Controller
         $request->validate(['file_word' => 'required|file|mimes:docx|max:15360']);
         $file = $request->file('file_word');
         $parsed = WordTableHelper::parseDocx($file->getRealPath());
-        $savedPath = $file->storeAs('arsip/bidang4/surat_masuk', 'SM_WORD_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName()), 'public');
+        $savedPath = $file->storeAs('arsip/bidang4/surat_masuk', 'SM_WORD_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName()), ArsipFileController::DISK);
         $created = 0;
 
         if (!empty($parsed['tables'])) {

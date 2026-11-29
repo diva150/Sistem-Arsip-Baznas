@@ -106,7 +106,7 @@
                                     <td class="text-muted small">{{ $k->catatan ?: '-' }}</td>
                                     <td class="text-center">
                                         @if($k->file_kuitansi)
-                                            <a href="{{ asset('storage/' . $k->file_kuitansi) }}" target="_blank" class="btn btn-sm btn-outline-secondary p-0 px-2" title="Lihat Kuitansi">
+                                            <a href="{{ route('arsip.file', ['path' => $k->file_kuitansi]) }}" target="_blank" class="btn btn-sm btn-outline-secondary p-0 px-2" title="Lihat Kuitansi">
                                                 <i class="bi bi-file-earmark-pdf"></i>
                                             </a>
                                         @else
