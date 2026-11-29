@@ -27,14 +27,10 @@ class DashboardController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        if (!$user || !$user->is_active) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect()->route('login')->withErrors([
-                'login' => 'Akun Anda tidak aktif. Silakan hubungi Administrator.',
-            ]);
+        abort_unless($user && $user->is_active, 403, 'Akun Anda tidak aktif.');
+        $home = $user->homeRoute();
+        if ($home !== 'dashboard') {
+            return redirect()->route($home);
         }
         $role = $user->role?->name ?? 'user';
 

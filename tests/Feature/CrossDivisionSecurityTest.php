@@ -44,7 +44,7 @@ class CrossDivisionSecurityTest extends TestCase
     {
         $adminRole = Role::create(['name' => 'admin', 'display_name' => 'Admin']);
         $admin = User::factory()->create(['role_id' => $adminRole->id, 'is_active' => true]);
-        $cat = MasterCategory::create(['group' => 'surat_masuk', 'name' => 'Uji Kategori', 'is_active' => true]);
+        $cat = MasterCategory::create(['bidang' => '4', 'group' => 'surat_masuk', 'name' => 'Uji Kategori', 'is_active' => true]);
 
         $this->actingAs($admin)->post(route('batch-delete.destroy', 'categories'), [
             'action' => 'selected',
