@@ -38,14 +38,17 @@ class PenerimaanController extends Controller
             });
         }
 
-        $penerimaans = $query->latest('tanggal_penerimaan')->latest('id')->paginate(15)->withQueryString();
+        // Totals for the filtered period (diambil sebelum paginate agar tidak terkena OFFSET)
+        $totals = (clone $query)->toBase()
+            ->selectRaw('COALESCE(SUM(jumlah_zakat), 0) as zakat, COALESCE(SUM(jumlah_infak), 0) as infak, COALESCE(SUM(jumlah_infak_terikat), 0) as terikat, COALESCE(SUM(total_penerimaan), 0) as grand, COALESCE(SUM(jumlah_muzaki), 0) as muzaki')
+            ->first();
+        $totalZakat = (float) ($totals->zakat ?? 0);
+        $totalInfak = (float) ($totals->infak ?? 0);
+        $totalInfakTerikat = (float) ($totals->terikat ?? 0);
+        $grandTotal = (float) ($totals->grand ?? 0);
+        $totalMuzaki = (int) ($totals->muzaki ?? 0);
 
-        // Totals for the filtered period
-        $totalZakat = (float) (clone $query)->sum('jumlah_zakat');
-        $totalInfak = (float) (clone $query)->sum('jumlah_infak');
-        $totalInfakTerikat = (float) (clone $query)->sum('jumlah_infak_terikat');
-        $grandTotal = (float) (clone $query)->sum('total_penerimaan');
-        $totalMuzaki = (int) (clone $query)->sum('jumlah_muzaki');
+        $penerimaans = $query->latest('tanggal_penerimaan')->latest('id')->paginate(15)->withQueryString();
 
         return view('bidang1.penerimaan.index', compact(
             'penerimaans',

@@ -24,9 +24,12 @@ class RkatController extends Controller
         $rkat = RkatTarget::firstOrNew(['tahun' => $tahun]);
 
         // Realisasi Penerimaan (Bidang 1)
-        $realZakatMaal = (float) PenerimaanPengumpulan::whereYear('tanggal_penerimaan', $tahun)->sum('jumlah_zakat');
-        $realInfakSedekah = (float) PenerimaanPengumpulan::whereYear('tanggal_penerimaan', $tahun)->sum('jumlah_infak');
-        $realInfakTerikat = (float) PenerimaanPengumpulan::whereYear('tanggal_penerimaan', $tahun)->sum('jumlah_infak_terikat');
+        $terimaTotals = PenerimaanPengumpulan::whereYear('tanggal_penerimaan', $tahun)->toBase()
+            ->selectRaw('COALESCE(SUM(jumlah_zakat), 0) as zakat, COALESCE(SUM(jumlah_infak), 0) as infak, COALESCE(SUM(jumlah_infak_terikat), 0) as terikat')
+            ->first();
+        $realZakatMaal = (float) ($terimaTotals->zakat ?? 0);
+        $realInfakSedekah = (float) ($terimaTotals->infak ?? 0);
+        $realInfakTerikat = (float) ($terimaTotals->terikat ?? 0);
         $realZakatFitrah = (float) PenerimaanZakatFitrah::whereYear('tanggal', $tahun)->sum('nominal_uang');
 
         $totalTargetPenerimaan = (float) ($rkat->target_zakat_maal + $rkat->target_infak_sedekah + $rkat->target_infak_terikat + $rkat->target_zakat_fitrah);
@@ -34,12 +37,19 @@ class RkatController extends Controller
         $persenPenerimaan = $totalTargetPenerimaan > 0 ? round(($totalRealPenerimaan / $totalTargetPenerimaan) * 100, 2) : 0;
 
         // Realisasi kedua jenis arsip mengikuti klasifikasi RKAT (termasuk seluruh data RLHB).
+        $distByProgram = ArsipPendistribusian::forBidang3($tahun)->toBase()
+            ->selectRaw('program_rkat, COALESCE(SUM(total_anggaran), 0) as total')
+            ->groupBy('program_rkat')
+            ->pluck('total', 'program_rkat');
+        $dayaByProgram = ArsipPendayagunaan::where('status_proposal', 'selesai')
+            ->whereYear('tanggal_penyerahan', $tahun)->toBase()
+            ->selectRaw('program_rkat, COALESCE(SUM(nominal_bantuan), 0) as total')
+            ->groupBy('program_rkat')
+            ->pluck('total', 'program_rkat');
+
         $realisasi = [];
         foreach (['kemanusiaan', 'pendidikan', 'kesehatan', 'ekonomi', 'dakwah_advokasi'] as $program) {
-            $realisasi[$program] = (float) ArsipPendistribusian::forBidang3($tahun)
-                ->where('program_rkat', $program)->sum('total_anggaran')
-                + (float) ArsipPendayagunaan::where('status_proposal', 'selesai')->whereYear('tanggal_penyerahan', $tahun)
-                    ->where('program_rkat', $program)->sum('nominal_bantuan');
+            $realisasi[$program] = (float) ($distByProgram[$program] ?? 0) + (float) ($dayaByProgram[$program] ?? 0);
         }
         $realKemanusiaan = $realisasi['kemanusiaan'];
         $realPendidikan = $realisasi['pendidikan'];

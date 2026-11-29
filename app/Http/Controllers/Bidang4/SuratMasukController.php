@@ -44,7 +44,7 @@ class SuratMasukController extends Controller
 
         $suratMasukList = $query->latest('tanggal_diterima')->latest('id')->paginate(15)->withQueryString();
 
-        $totalSurat = (clone $query)->count();
+        $totalSurat = $suratMasukList->total();
         $kategoriList = MasterCategory::where('group', 'surat_masuk')->where('is_active', true)->get();
         $flexiTables = ArsipDataMaster::where('scope', 'bidang4_surat_masuk')->latest()->get();
 

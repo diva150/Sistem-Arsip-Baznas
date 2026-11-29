@@ -39,18 +39,24 @@ class AmilController extends Controller
             });
         }
 
-        $transaksis = $query->latest('tanggal')->latest('id')->paginate(15)->withQueryString();
-
-        // Calculate totals
-        $totalDebit = (float) (clone $query)->where('jenis_transaksi', 'debit')->sum('nominal');
-        $totalKredit = (float) (clone $query)->where('jenis_transaksi', 'kredit')->sum('nominal');
+        // Calculate totals (sebelum paginate agar tidak terkena OFFSET halaman)
+        $periodTotals = TransaksiAmil::sumDebitKredit($query);
+        $totalDebit = $periodTotals['debit'];
+        $totalKredit = $periodTotals['kredit'];
         $saldoPeriode = $totalDebit - $totalKredit;
 
-        // Hitung total saldo semua akun amil (saldo awal + akumulasi debit - akumulasi kredit)
-        $akunBalances = $akuns->map(function($a) {
-            $debit = (float) TransaksiAmil::where('master_akun_amil_id', $a->id)->where('jenis_transaksi', 'debit')->sum('nominal');
-            $kredit = (float) TransaksiAmil::where('master_akun_amil_id', $a->id)->where('jenis_transaksi', 'kredit')->sum('nominal');
-            $a->saldo_sekarang = (float) $a->saldo_awal + $debit - $kredit;
+        $transaksis = $query->latest('tanggal')->latest('id')->paginate(15)->withQueryString();
+
+        // Hitung total saldo semua akun amil dalam 1 query GROUP BY (hindari N+1)
+        $mutasiPerAkun = $akuns->isNotEmpty()
+            ? TransaksiAmil::whereIn('master_akun_amil_id', $akuns->pluck('id'))->toBase()
+                ->selectRaw("master_akun_amil_id, COALESCE(SUM(CASE WHEN jenis_transaksi = 'debit' THEN nominal WHEN jenis_transaksi = 'kredit' THEN -nominal ELSE 0 END), 0) as net")
+                ->groupBy('master_akun_amil_id')
+                ->pluck('net', 'master_akun_amil_id')
+            : collect();
+
+        $akunBalances = $akuns->map(function ($a) use ($mutasiPerAkun) {
+            $a->saldo_sekarang = (float) $a->saldo_awal + (float) ($mutasiPerAkun[$a->id] ?? 0);
             return $a;
         });
 

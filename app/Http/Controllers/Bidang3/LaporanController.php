@@ -38,9 +38,12 @@ class LaporanController extends Controller
             $qFitrah->whereMonth('tanggal', $bulan);
         }
 
-        $totZakatMaal = (float) (clone $qTerima)->sum('jumlah_zakat');
-        $totInfak = (float) (clone $qTerima)->sum('jumlah_infak');
-        $totInfakTerikat = (float) (clone $qTerima)->sum('jumlah_infak_terikat');
+        $terimaTotals = (clone $qTerima)->toBase()
+            ->selectRaw('COALESCE(SUM(jumlah_zakat), 0) as zakat, COALESCE(SUM(jumlah_infak), 0) as infak, COALESCE(SUM(jumlah_infak_terikat), 0) as terikat')
+            ->first();
+        $totZakatMaal = (float) ($terimaTotals->zakat ?? 0);
+        $totInfak = (float) ($terimaTotals->infak ?? 0);
+        $totInfakTerikat = (float) ($terimaTotals->terikat ?? 0);
         $totFitrah = (float) (clone $qFitrah)->sum('nominal_uang');
         $totPenerimaan = $totZakatMaal + $totInfak + $totInfakTerikat + $totFitrah;
 
@@ -58,8 +61,9 @@ class LaporanController extends Controller
         if ($bulan) {
             $qAmil->whereMonth('tanggal', $bulan);
         }
-        $totAmilMasuk = (float) (clone $qAmil)->where('jenis_transaksi', 'debit')->sum('nominal');
-        $totAmilKeluar = (float) (clone $qAmil)->where('jenis_transaksi', 'kredit')->sum('nominal');
+        $amilTotals = TransaksiAmil::sumDebitKredit($qAmil);
+        $totAmilMasuk = $amilTotals['debit'];
+        $totAmilKeluar = $amilTotals['kredit'];
 
         $summary = [
             'tahun'           => $tahun,
@@ -78,10 +82,18 @@ class LaporanController extends Controller
         ];
 
         if ($includePrograms) {
+            $distByProgram = (clone $qDist)->toBase()
+                ->selectRaw('program_rkat, COALESCE(SUM(total_anggaran), 0) as total')
+                ->groupBy('program_rkat')
+                ->pluck('total', 'program_rkat');
+            $dayaByProgram = (clone $qDaya)->toBase()
+                ->selectRaw('program_rkat, COALESCE(SUM(nominal_bantuan), 0) as total')
+                ->groupBy('program_rkat')
+                ->pluck('total', 'program_rkat');
+
             $programTotals = [];
             foreach (['kemanusiaan', 'kesehatan', 'pendidikan', 'ekonomi', 'dakwah_advokasi'] as $program) {
-                $programTotals[$program] = (float) (clone $qDist)->where('program_rkat', $program)->sum('total_anggaran')
-                    + (float) (clone $qDaya)->where('program_rkat', $program)->sum('nominal_bantuan');
+                $programTotals[$program] = (float) ($distByProgram[$program] ?? 0) + (float) ($dayaByProgram[$program] ?? 0);
             }
             $summary['progPeduli'] = $programTotals['kemanusiaan'];
             $summary['progSehat'] = $programTotals['kesehatan'];

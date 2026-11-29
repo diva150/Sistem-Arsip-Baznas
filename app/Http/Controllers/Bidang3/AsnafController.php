@@ -89,8 +89,11 @@ class AsnafController extends Controller
         if ($bulan) {
             $masukInfakQuery->whereMonth('tanggal_penerimaan', $bulan);
         }
-        $penerimaanInfakTerikat = (float) (clone $masukInfakQuery)->sum('jumlah_infak_terikat');
-        $penerimaanInfakBebas = (float) (clone $masukInfakQuery)->sum('jumlah_infak');
+        $infakTotals = $masukInfakQuery->toBase()
+            ->selectRaw('COALESCE(SUM(jumlah_infak_terikat), 0) as terikat, COALESCE(SUM(jumlah_infak), 0) as bebas')
+            ->first();
+        $penerimaanInfakTerikat = (float) ($infakTotals->terikat ?? 0);
+        $penerimaanInfakBebas = (float) ($infakTotals->bebas ?? 0);
 
         $isTerikat = function ($item, bool $isDist = true): bool {
             $text = strtolower(($item->sumber_dana ?? '') . ' ' . ($isDist ? ($item->keterangan ?? '') : ($item->catatan ?? '')) . ' ' . ($isDist ? ($item->nama_kegiatan ?? '') : ($item->nama_program ?? '')));
@@ -180,12 +183,12 @@ class AsnafController extends Controller
                     'ibnu sabil' => 'ibnu_sabil',
                     default => strtolower($selectedAsnaf),
                 };
-                $distFilter = (clone $distQuery)->where('asnaf', $asnafKey)->get()->map(function($i) {
+                $distFilter = $distData->filter(fn ($i) => strcasecmp((string) $i->asnaf, $asnafKey) === 0)->map(function ($i) {
                     $i->tipe_arsip = 'Pendistribusian';
                     $i->penerima_count = $i->jumlah_kk_jiwa;
                     return $i;
                 });
-                $dayaFilter = (clone $dayaQuery)->where('asnaf', $asnafKey)->get()->map(function($i) {
+                $dayaFilter = $dayaData->filter(fn ($i) => strcasecmp((string) $i->asnaf, $asnafKey) === 0)->map(function ($i) {
                     $i->tipe_arsip = 'Pendayagunaan';
                     $i->penerima_count = $i->jumlah_penerima;
                     $i->tanggal_penyaluran = $i->tanggal_penyerahan;

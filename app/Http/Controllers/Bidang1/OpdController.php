@@ -45,13 +45,16 @@ class OpdController extends Controller
             });
         }
 
+        $totals = (clone $query)->toBase()
+            ->selectRaw('COALESCE(SUM(penghasilan_kotor), 0) as gaji, COALESCE(SUM(potongan_zakat), 0) as zakat, COALESCE(SUM(potongan_infak), 0) as infak, COALESCE(SUM(total_potongan), 0) as grand')
+            ->first();
+        $totalGaji = (float) ($totals->gaji ?? 0);
+        $totalZakat = (float) ($totals->zakat ?? 0);
+        $totalInfak = (float) ($totals->infak ?? 0);
+        $grandTotal = (float) ($totals->grand ?? 0);
+
         $potongans = $query->latest('tanggal_setor')->paginate(15)->withQueryString();
         $opds = Opd::orderBy('name')->get();
-
-        $totalGaji = (float) (clone $query)->sum('penghasilan_kotor');
-        $totalZakat = (float) (clone $query)->sum('potongan_zakat');
-        $totalInfak = (float) (clone $query)->sum('potongan_infak');
-        $grandTotal = (float) (clone $query)->sum('total_potongan');
 
         return view('bidang1.opd.index', compact(
             'potongans',

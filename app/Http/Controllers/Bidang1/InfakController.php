@@ -58,12 +58,13 @@ class InfakController extends Controller
             $baseQuery->whereMonth('tanggal_penerimaan', $bulan);
         }
 
-        $totalTerikat = (float) (clone $baseQuery)->sum('jumlah_infak_terikat');
-        $totalTidakTerikat = (float) (clone $baseQuery)->sum('jumlah_infak');
+        $stats = $baseQuery->toBase()
+            ->selectRaw('COALESCE(SUM(jumlah_infak_terikat), 0) as terikat, COALESCE(SUM(jumlah_infak), 0) as bebas, COALESCE(SUM(CASE WHEN jumlah_infak > 0 OR jumlah_infak_terikat > 0 THEN 1 ELSE 0 END), 0) as transaksi')
+            ->first();
+        $totalTerikat = (float) ($stats->terikat ?? 0);
+        $totalTidakTerikat = (float) ($stats->bebas ?? 0);
         $grandTotal = $totalTerikat + $totalTidakTerikat;
-        $totalTransaksi = (clone $baseQuery)->where(function($q) {
-            $q->where('jumlah_infak', '>', 0)->orWhere('jumlah_infak_terikat', '>', 0);
-        })->count();
+        $totalTransaksi = (int) ($stats->transaksi ?? 0);
 
         return view('bidang1.infak.index', compact(
             'infaks',

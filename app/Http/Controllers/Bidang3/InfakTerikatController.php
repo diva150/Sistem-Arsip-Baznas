@@ -45,8 +45,8 @@ class InfakTerikatController extends Controller
             });
         }
 
-        $mutasiMasuk = $queryMasuk->latest('tanggal_penerimaan')->paginate(15, ['*'], 'page_masuk')->withQueryString();
         $totalMasuk = (float) (clone $queryMasuk)->sum('jumlah_infak_terikat');
+        $mutasiMasuk = $queryMasuk->latest('tanggal_penerimaan')->paginate(15, ['*'], 'page_masuk')->withQueryString();
 
         // 2. Penyaluran Dana Terikat dari Bidang 2 (Pendistribusian + Pendayagunaan, selaras dengan AsnafController)
         $queryDist = ArsipPendistribusian::forBidang3($tahun, $bulan)

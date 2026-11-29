@@ -36,17 +36,23 @@ class ZakatFitrahController extends Controller
             });
         }
 
+        $totals = (clone $query)->toBase()
+            ->selectRaw('COALESCE(SUM(jumlah_jiwa), 0) as jiwa, COALESCE(SUM(nominal_uang), 0) as uang, COALESCE(SUM(jumlah_beras_kg), 0) as beras')
+            ->first();
+        $totalJiwa = (int) ($totals->jiwa ?? 0);
+        $totalUang = (float) ($totals->uang ?? 0);
+        $totalBeras = (float) ($totals->beras ?? 0);
+
         $fitrahs = $query->latest('tanggal')->paginate(15)->withQueryString();
 
-        $totalJiwa = (int) (clone $query)->sum('jumlah_jiwa');
-        $totalUang = (float) (clone $query)->sum('nominal_uang');
-        $totalBeras = (float) (clone $query)->sum('jumlah_beras_kg');
-
         // Rekap per jenis sumber (untuk tab counter)
-        $baseQuery = PenerimaanZakatFitrah::where('tahun_masehi', $tahun);
-        $countPerorangan = (clone $baseQuery)->where('jenis_sumber', 'perorangan')->count();
-        $countKelurahan  = (clone $baseQuery)->where('jenis_sumber', 'kelurahan')->count();
-        $countOpd        = (clone $baseQuery)->where('jenis_sumber', 'opd')->count();
+        $countsBySumber = PenerimaanZakatFitrah::where('tahun_masehi', $tahun)->toBase()
+            ->selectRaw('jenis_sumber, COUNT(*) as total')
+            ->groupBy('jenis_sumber')
+            ->pluck('total', 'jenis_sumber');
+        $countPerorangan = (int) ($countsBySumber['perorangan'] ?? 0);
+        $countKelurahan  = (int) ($countsBySumber['kelurahan'] ?? 0);
+        $countOpd        = (int) ($countsBySumber['opd'] ?? 0);
 
         return view('bidang1.fitrah.index', compact(
             'fitrahs', 'tahun', 'jenisSumber',

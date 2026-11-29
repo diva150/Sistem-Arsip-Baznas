@@ -42,18 +42,24 @@ class DashboardController extends Controller
         if ($bulan) {
             $qPenerimaan->whereMonth('tanggal_penerimaan', $bulan);
         }
-        $totalZakatMaal = (float) (clone $qPenerimaan)->sum('jumlah_zakat');
-        $totalInfak = (float) (clone $qPenerimaan)->sum('jumlah_infak');
-        $totalInfakTerikat = (float) (clone $qPenerimaan)->sum('jumlah_infak_terikat');
-        $totalPengumpulan = (float) (clone $qPenerimaan)->sum('total_penerimaan');
+        $penerimaanTotals = (clone $qPenerimaan)->toBase()
+            ->selectRaw('COALESCE(SUM(jumlah_zakat), 0) as zakat, COALESCE(SUM(jumlah_infak), 0) as infak, COALESCE(SUM(jumlah_infak_terikat), 0) as terikat, COALESCE(SUM(total_penerimaan), 0) as total')
+            ->first();
+        $totalZakatMaal = (float) ($penerimaanTotals->zakat ?? 0);
+        $totalInfak = (float) ($penerimaanTotals->infak ?? 0);
+        $totalInfakTerikat = (float) ($penerimaanTotals->terikat ?? 0);
+        $totalPengumpulan = (float) ($penerimaanTotals->total ?? 0);
 
         $qFitrah = PenerimaanZakatFitrah::whereYear('tanggal', $tahun);
         if ($bulan) {
             $qFitrah->whereMonth('tanggal', $bulan);
         }
-        $totalZakatFitrahUang = (float) (clone $qFitrah)->sum('nominal_uang');
-        $totalZakatFitrahBeras = (float) (clone $qFitrah)->sum('jumlah_beras_kg');
-        $totalJiwaFitrah = (int) (clone $qFitrah)->sum('jumlah_jiwa');
+        $fitrahTotals = (clone $qFitrah)->toBase()
+            ->selectRaw('COALESCE(SUM(nominal_uang), 0) as uang, COALESCE(SUM(jumlah_beras_kg), 0) as beras, COALESCE(SUM(jumlah_jiwa), 0) as jiwa')
+            ->first();
+        $totalZakatFitrahUang = (float) ($fitrahTotals->uang ?? 0);
+        $totalZakatFitrahBeras = (float) ($fitrahTotals->beras ?? 0);
+        $totalJiwaFitrah = (int) ($fitrahTotals->jiwa ?? 0);
         $totalMuzaki = Muzaki::count();
         $recentPenerimaan = PenerimaanPengumpulan::latest('tanggal_penerimaan')->take(5)->get();
 
@@ -63,8 +69,14 @@ class DashboardController extends Controller
         if ($bulan) {
             $qDayaguna->whereMonth('tanggal_penyerahan', $bulan);
         }
-        $totalAnggaranDistribusi = (float) (clone $qDistribusi)->sum('total_anggaran');
-        $totalAnggaranDayaguna = (float) (clone $qDayaguna)->sum('nominal_bantuan');
+        $distTotals = (clone $qDistribusi)->toBase()
+            ->selectRaw('COALESCE(SUM(total_anggaran), 0) as anggaran, COALESCE(SUM(jumlah_kk_jiwa), 0) as mustahik')
+            ->first();
+        $dayaTotals = (clone $qDayaguna)->toBase()
+            ->selectRaw('COALESCE(SUM(nominal_bantuan), 0) as anggaran, COALESCE(SUM(jumlah_penerima), 0) as mustahik')
+            ->first();
+        $totalAnggaranDistribusi = (float) ($distTotals->anggaran ?? 0);
+        $totalAnggaranDayaguna = (float) ($dayaTotals->anggaran ?? 0);
         $totalPenyaluranB2 = $totalAnggaranDistribusi + $totalAnggaranDayaguna;
 
         $proposalDistribusi = ArsipPendistribusian::whereYear('tanggal_kegiatan', $tahun);
@@ -78,8 +90,8 @@ class DashboardController extends Controller
         $proposalMasukDistribusi = ArsipPendistribusian::where('status_proposal', 'masuk')->whereYear('tanggal_kegiatan', $tahun)->when($bulan, fn ($q) => $q->whereMonth('tanggal_kegiatan', $bulan))->latest('tanggal_kegiatan')->take(5)->get();
         $proposalMasukDayaguna = ArsipPendayagunaan::where('status_proposal', 'masuk')->whereYear('tanggal_kegiatan', $tahun)->when($bulan, fn ($q) => $q->whereMonth('tanggal_kegiatan', $bulan))->latest('tanggal_kegiatan')->take(5)->get();
 
-        $totalMustahikDistribusi = (int) (clone $qDistribusi)->sum('jumlah_kk_jiwa');
-        $totalMustahikDayaguna = (int) (clone $qDayaguna)->sum('jumlah_penerima');
+        $totalMustahikDistribusi = (int) ($distTotals->mustahik ?? 0);
+        $totalMustahikDayaguna = (int) ($dayaTotals->mustahik ?? 0);
         $totalMustahikB2 = $totalMustahikDistribusi + $totalMustahikDayaguna;
 
         $recentDistribusi = ArsipPendistribusian::where('status_proposal', 'selesai')->latest('tanggal_penyaluran')->take(5)->get();
@@ -94,14 +106,17 @@ class DashboardController extends Controller
         if ($bulan) {
             $qAmil->whereMonth('tanggal', $bulan);
         }
-        $totalDebitAmil = (float) (clone $qAmil)->where('jenis_transaksi', 'debit')->sum('nominal');
-        $totalKreditAmil = (float) (clone $qAmil)->where('jenis_transaksi', 'kredit')->sum('nominal');
+        $amilTotals = TransaksiAmil::sumDebitKredit($qAmil);
+        $totalDebitAmil = $amilTotals['debit'];
+        $totalKreditAmil = $amilTotals['kredit'];
 
         // Saldo kas amil kumulatif aktif (selaras dengan AmilController)
-        $activeAkunIds = MasterAkunAmil::where('is_active', true)->pluck('id');
-        $allDebitAmil = (float) TransaksiAmil::whereIn('master_akun_amil_id', $activeAkunIds)->where('jenis_transaksi', 'debit')->sum('nominal');
-        $allKreditAmil = (float) TransaksiAmil::whereIn('master_akun_amil_id', $activeAkunIds)->where('jenis_transaksi', 'kredit')->sum('nominal');
-        $saldoKasAmil = (float) MasterAkunAmil::where('is_active', true)->sum('saldo_awal') + $allDebitAmil - $allKreditAmil;
+        $activeAkuns = MasterAkunAmil::where('is_active', true)->get(['id', 'saldo_awal']);
+        $activeAkunIds = $activeAkuns->pluck('id');
+        $allAmilTotals = $activeAkunIds->isNotEmpty()
+            ? TransaksiAmil::sumDebitKredit(TransaksiAmil::whereIn('master_akun_amil_id', $activeAkunIds))
+            : ['debit' => 0.0, 'kredit' => 0.0];
+        $saldoKasAmil = (float) $activeAkuns->sum('saldo_awal') + $allAmilTotals['debit'] - $allAmilTotals['kredit'];
 
         // Metrik Bidang 4 (Administrasi & Surat)
         $totalSuratMasuk = ArsipSuratMasuk::whereYear('tanggal_surat', $tahun)->count();
