@@ -12,7 +12,7 @@ class ExampleTest extends TestCase
         $this->get('/login')
             ->assertOk()
             ->assertViewIs('auth.login')
-            ->assertViewHas('roles');
+            ->assertViewHas('isTrustedDevice');
     }
 
     /**
@@ -22,6 +22,9 @@ class ExampleTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertOk()
+            ->assertViewIs('landing')
+            ->assertSee('SIAPZ')
+            ->assertSee(route('login'), false);
     }
 }

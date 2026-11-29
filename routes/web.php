@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ArsipFileController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\TableExcelController;
 use App\Http\Controllers\BatchDeleteController;
 
@@ -50,10 +51,8 @@ use App\Http\Controllers\Bidang4\DokumenAdministrasiController;
 |--------------------------------------------------------------------------
 */
 
-// Redirect Root directly to Login Page
-Route::get('/', function () {
-    return redirect()->route('login');
-})->name('home');
+// Public Landing Page
+Route::get('/', LandingController::class)->name('home');
 
 // Authentication Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

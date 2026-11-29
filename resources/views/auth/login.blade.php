@@ -3,384 +3,620 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk Sistem - SIAPZ (Sistem Informasi Arsip Penerima dan Penyaluran Zakat)</title>
+    <meta name="description" content="Masuk ke SIAPZ — Sistem Informasi Arsip Penerima dan Penyaluran Zakat BAZNAS Kota Gorontalo.">
+    <meta name="theme-color" content="#164D3A">
+    <title>Masuk — SIAPZ BAZNAS Kota Gorontalo</title>
 
-    <!-- Google Fonts: Plus Jakarta Sans (Tipografi Jelas & Nyaman untuk Usia 40+) -->
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-baznas-gorontalo.png') }}">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Bootstrap 5.3 & Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
 
     <style>
         :root {
-            --baznas-dark-green: #164D3A;
-            --baznas-green: #1E6B52;
-            --baznas-green-light: #EAF5F0;
-            --baznas-gold: #D9A441;
-            --baznas-gold-dark: #B38226;
-            --text-heading: #0F172A;
-            --text-body: #1E293B;
-            --text-muted: #52637A;
-            --border-color: #E2E8F0;
+            --green-900: #0E3527;
+            --green-800: #164D3A;
+            --green-700: #1E6B52;
+            --green-50:  #EEF5F1;
+
+            --gold-500:  #C49232;
+
+            --danger-700: #B91C1C;
+            --danger-50:  #FEF2F2;
+            --danger-rule: #F5C2C2;
+
+            --info-700: #1E40AF;
+            --info-50:  #EFF6FF;
+            --info-rule: #BFDBFE;
+
+            --paper:     #F7F6F2;
+            --surface:   #FFFFFF;
+            --ink-900:   #151A17;
+            --ink-700:   #2F3733;
+            --ink-500:   #58615C;
+            --rule:      #DFDDD5;
+            --rule-soft: #ECEAE3;
+            --input-border: #C9C6BC;
+
+            --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+            --font-sans:  'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            min-height: 100%;
         }
 
         body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            font-size: 15px;
+            font-family: var(--font-sans);
+            font-size: 16px;
             line-height: 1.6;
-            background-color: var(--baznas-dark-green); /* Warna Solid BAZNAS, Tanpa Gradient */
-            color: var(--text-body);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 1.5rem 1rem;
-        }
-
-        .login-card {
-            background-color: #FFFFFF;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-            overflow: hidden;
-            width: 100%;
-            max-width: 1020px;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-        }
-
-        .login-banner {
-            background-color: var(--baznas-dark-green); /* Warna Solid, Tanpa Gradient */
-            color: #FFFFFF;
-            padding: 3rem 2.5rem;
+            color: var(--ink-700);
+            background-color: var(--paper);
+            border-top: 4px solid var(--green-800);
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
-            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .brand-logo-circle {
-            width: 90px;
-            height: 90px;
-            flex: 0 0 90px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 100px;
-            background-color: #FFFFFF;
-            padding: 7px;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+        img {
+            display: block;
+            max-width: 100%;
         }
 
-        .brand-logo-circle img {
-            width: 100px;
-            height: 100px;
-            object-fit: contain;
+        a {
+            color: inherit;
         }
 
-        .brand-name {
-            color: #FFFFFF;
-            font-size: 1.5rem;
-            font-weight: 800;
-            letter-spacing: 1px;
-            line-height: 1.1;
+        button, input {
+            font-family: inherit;
         }
 
-        .brand-subtitle {
-            color: var(--baznas-gold);
-            font-size: 0.78rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+        :focus-visible {
+            outline: 3px solid var(--gold-500);
+            outline-offset: 2px;
         }
 
-        .form-label {
-            font-size: 0.94rem;
-            font-weight: 600;
-            color: var(--text-heading);
-            margin-bottom: 0.4rem;
-        }
-
-        .form-control {
-            font-size: 1rem;
-            min-height: 48px;
-            border: 1.5px solid #CBD5E1;
-            border-radius: 8px;
-            padding: 0.65rem 1rem;
-            color: var(--text-body);
-        }
-
-        .form-control:focus {
-            border-color: var(--baznas-green);
-            box-shadow: 0 0 0 3px rgba(30, 107, 82, 0.2);
-            outline: none;
-        }
-
-        .input-group-text {
-            background-color: #F8FAF9;
-            border: 1.5px solid #CBD5E1;
-            color: var(--text-muted);
-            font-size: 1.15rem;
-            padding-inline: 1rem;
-        }
-
-        .btn-baznas {
-            background-color: var(--baznas-dark-green);
-            color: #FFFFFF;
-            font-weight: 700;
-            font-size: 1rem;
-            min-height: 48px;
-            border-radius: 8px;
-            border: none;
+        /* Quiet Top Bar */
+        .topbar {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 20px 24px;
             display: flex;
             align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .back-link {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--green-800);
+            text-decoration: none;
+            padding: 6px 0;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+
+        .topbar-org {
+            font-size: 0.84rem;
+            color: var(--ink-500);
+            font-weight: 500;
+        }
+
+        /* Centered Auth Container */
+        .page-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             justify-content: center;
-            gap: 0.5rem;
+            padding: 12px 20px 48px;
+        }
+
+        .login-box {
+            width: 100%;
+            max-width: 440px;
+            background: var(--surface);
+            border: 1px solid var(--rule);
+            border-radius: 8px;
+            padding: 36px 36px 32px;
+            box-shadow: 0 2px 10px rgba(21, 26, 23, 0.05);
+        }
+
+        .login-brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding-bottom: 22px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--rule-soft);
+        }
+
+        .login-brand img {
+            width: 52px;
+            height: 52px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        .login-heading {
+            margin: 0;
+            font-family: var(--font-serif);
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: var(--ink-900);
+            line-height: 1.2;
+        }
+
+        .login-org {
+            margin: 3px 0 0;
+            font-size: 0.84rem;
+            color: var(--ink-500);
+        }
+
+        /* Notices */
+        .notice {
+            padding: 12px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            border: 1px solid transparent;
+        }
+
+        .notice-error {
+            background: var(--danger-50);
+            border-color: var(--danger-rule);
+            color: var(--danger-700);
+        }
+
+        .notice-info {
+            background: var(--info-50);
+            border-color: var(--info-rule);
+            color: var(--info-700);
+        }
+
+        .notice-session {
+            background: var(--green-50);
+            border-color: #C4DCD0;
+            color: var(--green-900);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .session-link {
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: var(--green-800);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            white-space: nowrap;
+        }
+
+        /* Form */
+        .field {
+            margin-bottom: 18px;
+        }
+
+        .field-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--ink-900);
+        }
+
+        .toggle-btn {
+            border: 0;
+            background: transparent;
+            padding: 4px 2px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--green-800);
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .toggle-btn:hover {
+            color: var(--green-900);
+        }
+
+        .input {
+            width: 100%;
+            min-height: 48px;
+            padding: 11px 14px;
+            border: 1.5px solid var(--input-border);
+            border-radius: 6px;
+            background: var(--surface);
+            color: var(--ink-900);
+            font-size: 1rem;
+            line-height: 1.4;
+        }
+
+        .input::placeholder {
+            color: #848C87;
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: var(--green-800);
+            box-shadow: 0 0 0 3px rgba(22, 77, 58, 0.14);
+        }
+
+        .remember {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 20px 0 24px;
+        }
+
+        .remember input {
+            width: 19px;
+            height: 19px;
+            margin: 3px 0 0;
+            accent-color: var(--green-800);
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .remember label {
+            display: block;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--ink-900);
+            cursor: pointer;
+        }
+
+        .remember-note {
+            display: block;
+            font-size: 0.82rem;
+            color: var(--ink-500);
+            margin-top: 2px;
+        }
+
+        .btn-submit {
+            width: 100%;
+            min-height: 50px;
+            padding: 0 20px;
+            border: 1.5px solid var(--green-800);
+            border-radius: 6px;
+            background: var(--green-800);
+            color: #FFFFFF;
+            font-size: 0.98rem;
+            font-weight: 700;
+            cursor: pointer;
             transition: background-color 0.15s ease;
         }
 
-        .btn-baznas:hover {
-            background-color: #0E3628;
-            color: #FFFFFF;
+        .btn-submit:hover {
+            background: var(--green-900);
+            border-color: var(--green-900);
         }
 
-        .hint-box {
-            background-color: #FEF8EC;
-            border: 1px solid #F6D798;
-            border-left: 4px solid var(--baznas-gold);
-            border-radius: 8px;
-            padding: 0.85rem 1rem;
-            font-size: 0.9rem;
-            color: #6B4A0E;
-            margin-bottom: 1.25rem;
+        .btn-submit:disabled {
+            opacity: 0.75;
+            cursor: wait;
         }
 
-        .role-button {
+        /* Trusted Device Accounts */
+        .saved-wrap {
+            margin-top: 26px;
+            padding-top: 22px;
+            border-top: 1px solid var(--rule-soft);
+        }
+
+        .saved-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .saved-title {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--ink-900);
+        }
+
+        .link-btn {
+            border: 0;
+            background: transparent;
+            padding: 4px 0;
             font-size: 0.82rem;
             font-weight: 600;
-            padding: 0.4rem 0.65rem;
-            border-radius: 6px;
-            background-color: #F8FAF9;
-            color: var(--text-body);
-            border: 1px solid #CBD5E1;
+            color: var(--ink-500);
+            text-decoration: underline;
+            text-underline-offset: 3px;
             cursor: pointer;
-            transition: all 0.15s ease;
-            text-align: left;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
         }
 
-        .role-button:hover {
-            background-color: var(--baznas-green-light);
-            border-color: var(--baznas-green);
-            color: var(--baznas-dark-green);
+        .link-btn:hover {
+            color: var(--danger-700);
+        }
+
+        .saved-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .saved-item {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 8px;
+            align-items: stretch;
+        }
+
+        .saved-btn {
+            width: 100%;
+            min-height: 48px;
+            padding: 8px 12px;
+            border: 1px solid var(--rule);
+            border-radius: 6px;
+            background: var(--paper);
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .saved-btn:hover {
+            border-color: var(--green-800);
+            background: var(--green-50);
+        }
+
+        .saved-name {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--ink-900);
+        }
+
+        .saved-role {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--ink-500);
+        }
+
+        .saved-remove {
+            min-height: 48px;
+            padding: 0 12px;
+            border: 1px solid var(--rule);
+            border-radius: 6px;
+            background: var(--surface);
+            color: var(--ink-500);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .saved-remove:hover {
+            border-color: var(--danger-rule);
+            color: var(--danger-700);
+            background: var(--danger-50);
+        }
+
+        /* Below-card Colophon */
+        .page-note {
+            width: 100%;
+            max-width: 440px;
+            margin-top: 18px;
+            text-align: center;
+            font-size: 0.84rem;
+            color: var(--ink-500);
+            line-height: 1.6;
+        }
+
+        .page-copy {
+            margin-top: 8px;
+            font-size: 0.8rem;
+            color: #747C77;
+        }
+
+        @media (max-width: 520px) {
+            .topbar {
+                padding: 16px 18px;
+            }
+            .topbar-org {
+                display: none;
+            }
+            .login-box {
+                padding: 26px 20px 24px;
+            }
+            .page-main {
+                justify-content: flex-start;
+                padding-top: 8px;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="login-card">
-        <div class="row g-0">
-            <!-- Left Info Panel (Solid Hijau BAZNAS) -->
-            <div class="col-lg-5 login-banner d-none d-lg-flex">
+    @php
+        $activeWorkspaceUrl = null;
+        if (Auth::check() && Auth::user()->is_active) {
+            try {
+                $activeWorkspaceUrl = route(Auth::user()->homeRoute());
+            } catch (\Throwable $e) {
+                $activeWorkspaceUrl = null;
+            }
+        }
+    @endphp
+
+    <header class="topbar">
+        <a href="{{ route('home') }}" class="back-link">&larr; Kembali ke Beranda</a>
+        <span class="topbar-org">BAZNAS Kota Gorontalo</span>
+    </header>
+
+    <main class="page-main">
+        <div class="login-box">
+            <div class="login-brand">
+                <img src="{{ asset('images/logo-baznas-gorontalo.png') }}"
+                     alt="Logo BAZNAS Kota Gorontalo"
+                     width="52"
+                     height="52"
+                     onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/b/b3/Logo_BAZNAS_RI.svg'">
                 <div>
-                    <div class="d-flex align-items-center gap-3 mb-4">
-                        <span class="brand-logo-circle">
-                            <img src="{{ asset('images/logo-baznas-gorontalo.png') }}" alt="Logo BAZNAS Kota Gorontalo" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/b/b3/Logo_BAZNAS_RI.svg'">
-                        </span>
-                        <div>
-                            <div class="brand-name">SIAPZ</div>
-                            <div class="brand-subtitle">Sistem Informasi Arsip Penerima dan Penyaluran Zakat</div>
-                        </div>
-                    </div>
-
-                    <h4 class="fw-bold mb-3 text-white" style="line-height: 1.35; letter-spacing: -0.3px;">
-                        Sistem Informasi Manajemen Arsip Kegiatan Tuntas
-                    </h4>
-                    <p class="text-white-50 mb-4" style="font-size: 0.94rem; line-height: 1.6;">
-                        Portal digital resmi untuk mendokumentasikan arsip penerimaan pengumpulan (Bidang 1), penyaluran bantuan mustahik (Bidang 2), laporan keuangan & RKAT (Bidang 3), serta tata kelola persuratan dinas (Bidang 4).
-                    </p>
-
-                    <div class="p-3 rounded-3" style="background-color: #0E3628; border: 1px solid rgba(217, 164, 65, 0.3);">
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <i class="bi bi-shield-check text-warning fs-5"></i>
-                            <span class="text-white fw-bold small">Keamanan Hak Akses Terjamin</span>
-                        </div>
-                        <small class="text-white-50 d-block" style="font-size: 0.82rem; line-height: 1.5;">
-                            Setiap pejabat dan pelaksana memiliki akun mandiri dengan kewenangan yang disesuaikan secara otomatis.
-                        </small>
-                    </div>
-                </div>
-
-                <div class="border-top border-white-10 pt-3 mt-4 text-white-50 small">
-                    &copy; {{ date('Y') }} Badan Amil Zakat Nasional Kota Gorontalo
+                    <h1 class="login-heading">Masuk ke SIAPZ</h1>
+                    <p class="login-org">Badan Amil Zakat Nasional Kota Gorontalo</p>
                 </div>
             </div>
 
-            <!-- Right Login Form Panel -->
-            <div class="col-lg-7 p-4 p-md-5">
-                <div class="text-center text-lg-start mb-4">
-                    <div class="d-flex d-lg-none align-items-center gap-3 mb-3 justify-content-center">
-                        <span class="brand-logo-circle">
-                            <img src="{{ asset('images/logo-baznas-gorontalo.png') }}" alt="Logo BAZNAS Kota Gorontalo" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/b/b3/Logo_BAZNAS_RI.svg'">
-                        </span>
-                        <div class="text-start">
-                            <div class="brand-name text-dark" style="color: var(--baznas-dark-green) !important;">SIAPZ</div>
-                            <div class="brand-subtitle">Sistem Informasi Arsip Penerima dan Penyaluran Zakat</div>
-                        </div>
-                    </div>
-                    <h3 class="fw-bold mb-1" style="color: var(--baznas-dark-green); letter-spacing: -0.5px;">
-                        Masuk ke Akun Anda
-                    </h3>
-                    <p class="text-muted" style="font-size: 0.94rem;">
-                        Masukkan Nama Pengguna (Username) dan Kata Sandi untuk mengakses sistem pengarsipan.
-                    </p>
-                </div>
-
-                <!-- Hint Box Penggunaan -->
-                @auth
-                    <div class="alert alert-success border-0 shadow-sm py-2.5 px-3 mb-3 d-flex align-items-center justify-content-between gap-2 flex-wrap" style="background-color: #EAF5F0; color: #164D3A; border-left: 4px solid #1E6B52 !important; font-size: 0.9rem;">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-person-check-fill text-success fs-5"></i>
-                            <div>
-                                Saat ini masuk sebagai: <strong>{{ Auth::user()->name }}</strong> <span class="badge bg-success text-white ms-1">{{ Auth::user()->role?->display_name ?? 'Amil' }}</span>
-                            </div>
-                        </div>
-                        <div class="d-flex align-items-center gap-1.5 mt-1 mt-sm-0">
-                            <a href="{{ route('dashboard') }}" class="btn btn-sm btn-baznas text-white px-2.5 py-1" style="font-size: 0.8rem; min-height: 32px;">
-                                <i class="bi bi-speedometer2 me-1"></i> Buka Dashboard
-                            </a>
-                        </div>
-                    </div>
-                @endauth
-
-                <div class="hint-box">
-                    <i class="bi bi-info-circle-fill me-2"></i>
-                    @if($isTrustedDevice)
-                        <strong>Petunjuk:</strong> Perangkat ini telah diingat. Klik akun tersimpan di bawah untuk langsung masuk tanpa memasukkan kata sandi lagi.
-                    @else
-                        <strong>Petunjuk:</strong> Pastikan Anda menggunakan akun resmi BAZNAS sesuai jabatan Anda. Aktifkan <strong>Ingat Perangkat Ini</strong> saat login untuk menyimpan akses masuk cepat pada perangkat ini.
+            @auth
+                <div class="notice notice-session">
+                    <span>Masuk sebagai <strong>{{ Auth::user()->name }}</strong></span>
+                    @if($activeWorkspaceUrl)
+                        <a href="{{ $activeWorkspaceUrl }}" class="session-link">Buka Ruang Kerja &rarr;</a>
                     @endif
                 </div>
+            @endauth
 
-                @if(session('info'))
-                    <div class="alert alert-info border-0 shadow-sm py-2 px-3 mb-4 d-flex align-items-center gap-2" style="font-size: 0.92rem;">
-                        <i class="bi bi-info-circle-fill text-info fs-5"></i>
-                        <div>{{ session('info') }}</div>
+            @if(session('info'))
+                <div class="notice notice-info" role="status">{{ session('info') }}</div>
+            @endif
+
+            @if($errors->any())
+                <div class="notice notice-error" role="alert">{{ $errors->first() }}</div>
+            @endif
+
+            <form action="{{ route('login.post') }}" method="POST" id="loginForm">
+                @csrf
+
+                <div class="field">
+                    <label for="login" class="field-label" style="margin-bottom: 6px;">Nama Pengguna atau Email</label>
+                    <input type="text"
+                           class="input"
+                           id="login"
+                           name="login"
+                           value="{{ old('login') }}"
+                           required
+                           autofocus
+                           autocomplete="username"
+                           placeholder="nama_pengguna">
+                </div>
+
+                <div class="field">
+                    <div class="field-head">
+                        <label for="password" class="field-label">Kata Sandi</label>
+                        <button type="button"
+                                class="toggle-btn"
+                                id="togglePassword"
+                                aria-pressed="false">Tampilkan</button>
                     </div>
-                @endif
+                    <input type="password"
+                           class="input"
+                           id="password"
+                           name="password"
+                           required
+                           autocomplete="current-password"
+                           placeholder="Masukkan kata sandi">
+                </div>
 
-                @if($errors->any())
-                    <div class="alert alert-danger border-0 shadow-sm py-2 px-3 mb-4 d-flex align-items-center gap-2" style="font-size: 0.92rem;">
-                        <i class="bi bi-exclamation-triangle-fill text-danger fs-5"></i>
-                        <div>{{ $errors->first() }}</div>
-                    </div>
-                @endif
-
-                <form action="{{ route('login.post') }}" method="POST">
-                    @csrf
-                    <div class="mb-3">
-                        <label for="login" class="form-label">Nama Pengguna (Username) atau Email</label>
-                        <div class="input-group">
-                            <span class="input-group-text border-end-0"><i class="bi bi-person-fill"></i></span>
-                            <input type="text" class="form-control border-start-0" id="login" name="login" 
-                                   value="{{ old('login') }}" required autofocus 
-                                   placeholder="Contoh: admin atau nama_pengguna">
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="password" class="form-label">Kata Sandi (Password)</label>
-                        <div class="input-group">
-                            <span class="input-group-text border-end-0"><i class="bi bi-lock-fill"></i></span>
-                            <input type="password" class="form-control border-start-0 border-end-0" id="password" 
-                                   name="password" required 
-                                   placeholder="Masukkan kata sandi akun Anda">
-                            <button class="btn btn-light border border-start-0 text-muted px-3" type="button" id="togglePassword" title="Lihat/Sembunyikan Kata Sandi">
-                                <i class="bi bi-eye-fill fs-5" id="eyeIcon"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="form-check mb-4">
-                        <input class="form-check-input" type="checkbox" name="remember" id="remember" value="1"
-                               {{ (old('_token') ? old('remember') : $isTrustedDevice) ? 'checked' : '' }}>
-                        <label class="form-check-label text-dark fw-medium" for="remember" style="font-size: 0.9rem;">
-                            Ingat Saya / Ingat Perangkat Ini
-                        </label>
-                        <div class="text-muted" style="font-size: 0.78rem;">
-                            Menyimpan akses masuk cepat untuk akun ini pada perangkat yang sedang digunakan.
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn btn-baznas w-100 shadow-sm mb-3">
-                        <i class="bi bi-box-arrow-in-right fs-5"></i>
-                        <span>Masuk ke SIAPZ</span>
-                    </button>
-                </form>
-
-                @if($isTrustedDevice)
-                <!-- Akun Tersimpan pada Perangkat Ini -->
-                <div class="mt-4 pt-3 border-top">
-                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                        <span class="fw-bold text-dark" style="font-size: 0.88rem;">
-                            <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Pilih Cepat Akun Tersimpan:
+                <div class="remember">
+                    <input type="checkbox"
+                           name="remember"
+                           id="remember"
+                           value="1"
+                           {{ (old('_token') ? old('remember') : $isTrustedDevice) ? 'checked' : '' }}>
+                    <div>
+                        <label for="remember">Ingat perangkat ini</label>
+                        <span class="remember-note">
+                            @if($isTrustedDevice)
+                                Perangkat tepercaya aktif. Anda juga bisa memilih akun tersimpan di bawah.
+                            @else
+                                Simpan akses masuk cepat pada perangkat pribadi ini.
+                            @endif
                         </span>
-                        <form action="{{ route('login.forget-device') }}" method="POST" class="d-inline">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit" id="submitBtn">Masuk</button>
+            </form>
+
+            @if($isTrustedDevice)
+                <section class="saved-wrap" aria-label="Akun tersimpan pada perangkat ini">
+                    <div class="saved-top">
+                        <span class="saved-title">Akun tersimpan di perangkat ini</span>
+                        <form action="{{ route('login.forget-device') }}" method="POST">
                             @csrf
-                            <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.76rem; min-height: 26px;" title="Hapus status perangkat tepercaya">
-                                <i class="bi bi-x-circle me-1"></i>Lupakan Perangkat Ini
-                            </button>
+                            <button type="submit" class="link-btn">Lupakan perangkat</button>
                         </form>
                     </div>
-                    <div class="d-flex flex-wrap gap-2" style="max-height: 160px; overflow-y: auto;">
+
+                    <div class="saved-list">
                         @foreach($savedAccounts as $savedUser)
-                            <div class="d-inline-flex align-items-center gap-1">
-                                <form action="{{ route('login.quick') }}" method="POST" class="d-inline">
+                            <div class="saved-item">
+                                <form action="{{ route('login.quick') }}" method="POST">
                                     @csrf
                                     <input type="hidden" name="user_id" value="{{ $savedUser->id }}">
-                                    <button type="submit" class="role-button" title="Masuk langsung sebagai {{ $savedUser->name }}">
-                                        <i class="bi bi-person-check-fill text-success"></i>
-                                        <span>{{ $savedUser->name }}</span>
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.72rem;">{{ $savedUser->role?->display_name ?? $savedUser->username }}</span>
+                                    <button type="submit" class="saved-btn">
+                                        <span class="saved-name">{{ $savedUser->name }}</span>
+                                        <span class="saved-role">{{ $savedUser->role?->display_name ?? $savedUser->username }}</span>
                                     </button>
                                 </form>
-                                <form action="{{ route('login.forget-device') }}" method="POST" class="d-inline">
+
+                                <form action="{{ route('login.forget-device') }}" method="POST">
                                     @csrf
                                     <input type="hidden" name="user_id" value="{{ $savedUser->id }}">
-                                    <button type="submit" class="btn btn-sm btn-light border text-muted px-2 py-1" style="min-height: 30px; font-size: 0.75rem;" title="Hapus {{ $savedUser->name }} dari perangkat ini">
-                                        <i class="bi bi-x-lg"></i>
-                                    </button>
+                                    <button type="submit"
+                                            class="saved-remove"
+                                            aria-label="Hapus {{ $savedUser->name }} dari perangkat ini">Hapus</button>
                                 </form>
                             </div>
                         @endforeach
                     </div>
-                </div>
-                @endif
-            </div>
+                </section>
+            @endif
         </div>
-    </div>
+
+        <div class="page-note">
+            <p>Khusus pimpinan dan pelaksana BAZNAS Kota Gorontalo. Kendala akun atau pemulihan kata sandi ditangani oleh Administrator SIAPZ.</p>
+            <p class="page-copy">&copy; {{ date('Y') }} BAZNAS Kota Gorontalo</p>
+        </div>
+    </main>
 
     <script>
-        const toggleBtn = document.getElementById('togglePassword');
-        const passInput = document.getElementById('password');
-        const eyeIcon = document.getElementById('eyeIcon');
-
-        toggleBtn?.addEventListener('click', function() {
-            if (passInput.type === 'password') {
-                passInput.type = 'text';
-                eyeIcon.classList.remove('bi-eye-fill');
-                eyeIcon.classList.add('bi-eye-slash-fill');
-            } else {
-                passInput.type = 'password';
-                eyeIcon.classList.remove('bi-eye-slash-fill');
-                eyeIcon.classList.add('bi-eye-fill');
+        (function () {
+            var toggleBtn = document.getElementById('togglePassword');
+            var passInput = document.getElementById('password');
+            if (toggleBtn && passInput) {
+                toggleBtn.addEventListener('click', function () {
+                    var showing = passInput.type === 'text';
+                    passInput.type = showing ? 'password' : 'text';
+                    toggleBtn.textContent = showing ? 'Tampilkan' : 'Sembunyikan';
+                    toggleBtn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+                });
             }
-        });
+
+            var form = document.getElementById('loginForm');
+            var btn = document.getElementById('submitBtn');
+            if (form && btn) {
+                form.addEventListener('submit', function () {
+                    btn.disabled = true;
+                    btn.textContent = 'Memproses...';
+                });
+            }
+        })();
     </script>
 </body>
 </html>
-
-
