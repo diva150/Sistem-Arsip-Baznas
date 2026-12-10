@@ -100,7 +100,7 @@
                                             <span class="badge bg-warning text-dark me-2 p-1.5"><i class="bi bi-shop"></i></span>
                                             <div>
                                                 <div class="fw-bold text-dark">Ekonomi Produktif</div>
-                                                <small class="text-muted">Z-Mart, Z-Chicken, Ternak, Santripreneur, ZCD, Z-Coffee</small>
+                                                <small class="text-muted">Z-Mart, Z-Chicken, Ternak, Santripreneur, ZCD, Z-Coffee, Z-Auto</small>
                                             </div>
                                         </a>
                                     </li>

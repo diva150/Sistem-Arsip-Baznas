@@ -242,6 +242,11 @@
                             <span class="badge bg-dark bg-opacity-50 text-warning border border-warning border-opacity-25 me-1" style="font-size: 0.65rem;">8</span>
                             <span class="text-truncate">Program Z-Coffee</span>
                         </a>
+                        <a href="{{ route('bidang2.berkas-program.index', ['bidang' => 'ekonomi', 'program' => 'z_auto']) }}" 
+                           class="nav-link py-1.5 px-2 my-0.5 {{ $isBerkasProgramActive && $activeProgramParam === 'z_auto' ? 'active' : '' }}" style="font-size: 0.82rem;">
+                            <span class="badge bg-dark bg-opacity-50 text-warning border border-warning border-opacity-25 me-1" style="font-size: 0.65rem;">9</span>
+                            <span class="text-truncate">Program Z-Auto</span>
+                        </a>
 
                         {{-- Bidang Kesehatan --}}
                         <div class="text-warning fw-bold px-2 pt-2 pb-0.5" style="font-size: 0.7rem; letter-spacing: 0.4px; text-transform: uppercase;">

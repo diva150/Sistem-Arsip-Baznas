@@ -42,7 +42,7 @@
                                      data-val="ekonomi" style="cursor: pointer; transition: all 0.2s ease;">
                                     <div class="mb-1 text-warning-emphasis fs-3"><i class="bi bi-shop"></i></div>
                                     <div class="fw-bold text-dark small">1. Ekonomi Produktif</div>
-                                    <div class="text-muted" style="font-size: 0.72rem; line-height: 1.2;">Z-Mart, Z-Chicken, Peternakan, Santripreneur, ZCD, Z-Coffee</div>
+                                    <div class="text-muted" style="font-size: 0.72rem; line-height: 1.2;">Z-Mart, Z-Chicken, Peternakan, Santripreneur, ZCD, Z-Coffee, Z-Auto</div>
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -71,7 +71,7 @@
                             <div>
                                 <strong class="d-block text-dark">Formulir Khusus: Program Ekonomi Produktif</strong>
                                 <span class="small text-muted">
-                                    Catat bantuan modal usaha (Z-Mart, Retail Pangan/Z-Chicken, Peternakan, Santripreneur, ZCD, Z-Coffee), pengadaan aset atau alat usaha produktif. Data nama mustahik ini akan otomatis terhubung ke <strong>File Pendukung Program Bidang Ekonomi</strong>.
+                                    Catat bantuan modal usaha (Z-Mart, Retail Pangan/Z-Chicken, Peternakan, Santripreneur, ZCD, Z-Coffee, Z-Auto), pengadaan aset atau alat usaha produktif. Data nama mustahik ini akan otomatis terhubung ke <strong>File Pendukung Program Bidang Ekonomi</strong>.
                                 </span>
                             </div>
                         </div>

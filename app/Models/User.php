@@ -59,11 +59,11 @@ class User extends Authenticatable
         abort_unless($this->is_active, 403, 'Akun Anda tidak aktif.');
 
         return match ($this->role?->name) {
-            'admin', 'ketua', 'waka_1', 'waka_2', 'waka_3', 'waka_4', 'pelaksana_pendistribusian', 'pelaksana_administrasi' => 'dashboard',
-            'pelaksana_pengumpulan' => 'bidang1.penerimaan.index',
-            'pelaksana_pelaporan_perencanaan' => 'bidang1.perencanaan.index',
-            'pelaksana_pendayagunaan' => 'dashboard',
-            'pelaksana_keuangan', 'pelaksana_pelaporan_keuangan' => 'bidang3.laporan.index',
+            'admin', 'ketua',
+            'waka_1', 'pelaksana_pengumpulan', 'pelaksana_pelaporan_perencanaan',
+            'waka_2', 'pelaksana_pendistribusian', 'pelaksana_pendayagunaan',
+            'waka_3', 'pelaksana_keuangan', 'pelaksana_pelaporan_keuangan',
+            'waka_4', 'pelaksana_administrasi' => 'dashboard',
             default => abort(403, 'Jabatan Anda tidak memiliki akses sistem.'),
         };
     }
