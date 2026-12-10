@@ -59,12 +59,11 @@ class User extends Authenticatable
         abort_unless($this->is_active, 403, 'Akun Anda tidak aktif.');
 
         return match ($this->role?->name) {
-            'admin', 'ketua', 'waka_2', 'pelaksana_pendistribusian' => 'dashboard',
-            'waka_1', 'pelaksana_pengumpulan' => 'bidang1.penerimaan.index',
+            'admin', 'ketua', 'waka_1', 'waka_2', 'waka_3', 'waka_4', 'pelaksana_pendistribusian', 'pelaksana_administrasi' => 'dashboard',
+            'pelaksana_pengumpulan' => 'bidang1.penerimaan.index',
             'pelaksana_pelaporan_perencanaan' => 'bidang1.perencanaan.index',
             'pelaksana_pendayagunaan' => 'dashboard',
-            'waka_3', 'pelaksana_keuangan', 'pelaksana_pelaporan_keuangan' => 'bidang3.laporan.index',
-            'pelaksana_administrasi' => 'bidang4.surat-masuk.index',
+            'pelaksana_keuangan', 'pelaksana_pelaporan_keuangan' => 'bidang3.laporan.index',
             default => abort(403, 'Jabatan Anda tidak memiliki akses sistem.'),
         };
     }
@@ -94,7 +93,7 @@ class User extends Authenticatable
             '1' => in_array($roleName, ['waka_1', 'pelaksana_pengumpulan', 'pelaksana_pelaporan_perencanaan', 'waka_3', 'pelaksana_keuangan', 'pelaksana_pelaporan_keuangan']),
             '2' => in_array($roleName, ['waka_2', 'pelaksana_pendistribusian', 'pelaksana_pendayagunaan', 'waka_3', 'pelaksana_keuangan', 'pelaksana_pelaporan_keuangan']),
             '3' => in_array($roleName, ['waka_3', 'pelaksana_keuangan', 'pelaksana_pelaporan_keuangan']),
-            '4' => in_array($roleName, ['pelaksana_administrasi']),
+            '4' => in_array($roleName, ['waka_4', 'pelaksana_administrasi']),
             default => false,
         };
     }

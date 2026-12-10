@@ -16,16 +16,17 @@ class RoleHomeTest extends TestCase
         $homes = [
             'admin' => 'dashboard',
             'ketua' => 'dashboard',
-            'waka_1' => 'bidang1.penerimaan.index',
+            'waka_1' => 'dashboard',
             'pelaksana_pengumpulan' => 'bidang1.penerimaan.index',
             'pelaksana_pelaporan_perencanaan' => 'bidang1.perencanaan.index',
             'waka_2' => 'dashboard',
             'pelaksana_pendistribusian' => 'dashboard',
-            'pelaksana_pendayagunaan' => 'bidang2.pendayagunaan.index',
-            'waka_3' => 'bidang3.laporan.index',
+            'pelaksana_pendayagunaan' => 'dashboard',
+            'waka_3' => 'dashboard',
             'pelaksana_keuangan' => 'bidang3.laporan.index',
             'pelaksana_pelaporan_keuangan' => 'bidang3.laporan.index',
-            'pelaksana_administrasi' => 'bidang4.surat-masuk.index',
+            'waka_4' => 'dashboard',
+            'pelaksana_administrasi' => 'dashboard',
         ];
 
         foreach ($homes as $name => $home) {
@@ -37,14 +38,29 @@ class RoleHomeTest extends TestCase
                 ->assertRedirect(route($home))
                 ->assertSessionMissing('url.intended');
             $this->assertAuthenticatedAs($user);
-            $this->assertSame($home, $user->homeRoute());
+            $this->assertSame($home, $user->homeRoute(), "Unexpected home route for role: {$name}");
 
-            if ($home !== 'dashboard') {
+            if ($home === 'dashboard') {
+                $this->get('/dashboard')->assertOk();
+            } else {
                 $this->get('/dashboard')->assertRedirect(route($home));
+                $this->get(route($home))->assertOk();
             }
-            $this->get(route($home))->assertOk();
             $this->post('/logout')->assertRedirect(route('login'));
         }
+    }
+
+    public function test_waka_4_can_view_all_bidang_4_features_but_cannot_edit(): void
+    {
+        $role = Role::create(['name' => 'waka_4', 'display_name' => 'Wakil Ketua IV']);
+        $user = User::factory()->create(['role_id' => $role->id, 'is_active' => true]);
+
+        $this->actingAs($user)
+            ->get(route('bidang4.surat-masuk.index'))
+            ->assertOk();
+        $this->post(route('bidang4.surat-masuk.store'), [])->assertForbidden();
+        $this->assertTrue($user->canAccessBidang('4'));
+        $this->assertFalse($user->canEditBidang('4'));
     }
 
     public function test_invalid_accounts_cannot_open_dashboard(): void

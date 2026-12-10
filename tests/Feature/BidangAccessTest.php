@@ -24,9 +24,7 @@ class BidangAccessTest extends TestCase
         foreach ($writers as $bidang => $roles) {
             $bidang = (string) $bidang;
             $readers = ['ketua'];
-            if ($bidang !== '4') {
-                $readers[] = 'waka_' . $bidang;
-            }
+            $readers[] = 'waka_' . $bidang;
             if (in_array($bidang, ['1', '2'])) {
                 $readers = array_merge($readers, ['waka_3', 'pelaksana_keuangan', 'pelaksana_pelaporan_keuangan']);
             }

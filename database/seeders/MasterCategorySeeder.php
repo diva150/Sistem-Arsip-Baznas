@@ -24,6 +24,7 @@ class MasterCategorySeeder extends Seeder
             ['bidang' => '2', 'group' => 'program_ekonomi', 'code' => 'EKO-STP', 'name' => 'Santripreneur', 'description' => 'Kewirausahaan santri dan pondok pesantren'],
             ['bidang' => '2', 'group' => 'program_ekonomi', 'code' => 'EKO-ZCD', 'name' => 'Zakat Community Development (ZCD)', 'description' => 'Pemberdayaan berbasis komunitas terpadu'],
             ['bidang' => '2', 'group' => 'program_ekonomi', 'code' => 'EKO-ZCF', 'name' => 'Z-Coffee', 'description' => 'Pemberdayaan kedai kopi mustahik'],
+            ['bidang' => '2', 'group' => 'program_ekonomi', 'code' => 'EKO-ZAU', 'name' => 'Z-Auto', 'description' => 'Pemberdayaan usaha layanan otomotif mustahik'],
 
             // Jenis Bantuan Ekonomi
             ['bidang' => '2', 'group' => 'jenis_bantuan_ekonomi', 'code' => 'BTE-MDL', 'name' => 'Modal Usaha', 'description' => 'Bantuan uang tunai untuk tambahan modal kerja'],

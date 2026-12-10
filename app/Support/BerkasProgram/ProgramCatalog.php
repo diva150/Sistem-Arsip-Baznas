@@ -85,6 +85,16 @@ class ProgramCatalog
                         'keywords'    => ['z-coffee', 'z-coffe', 'zcoffee', 'zcoffe', 'kopi'],
                         'description' => 'Data penerima manfaat dari Arsip Data Mustahik beserta formulir Daftar Rincian Harga Bahan (Bahan 1, 2, dst.), Total Otomatis, dan Rincian Dana yang Dianggarkan untuk Program Z-Coffee.',
                     ],
+                    'z_auto' => [
+                        'key'         => 'z_auto',
+                        'bidang'      => 'ekonomi',
+                        'number'      => '9',
+                        'name'        => 'Program Z-Auto',
+                        'short_name'  => 'Program Z-Auto',
+                        'icon'        => 'bi-car-front-fill',
+                        'keywords'    => ['z-auto', 'zauto', 'z auto', 'bengkel', 'otomotif'],
+                        'description' => 'Data penerima manfaat dari Arsip Data Mustahik beserta formulir Daftar Rincian Harga Bahan (Bahan 1, 2, dst.), Total Otomatis, dan Rincian Dana yang Dianggarkan untuk Program Z-Auto.',
+                    ],
                 ],
             ],
             'kesehatan' => [

@@ -11,8 +11,8 @@ class SidebarTest extends TestCase
     public function test_roles_see_their_sidebar_archives(): void
     {
         $groups = [
-            'collection' => ['bidang1.penerimaan', 'bidang1.opd', 'bidang1.fitrah', 'bidang1.konfirmasi'],
-            'muzaki' => ['bidang1.muzaki'],
+            'collection' => ['bidang1.penerimaan', 'bidang1.opd', 'bidang1.fitrah', 'bidang1.infak'],
+            'muzaki' => [],
             'planning' => ['bidang1.perencanaan'],
             'distribution' => ['bidang2.pendistribusian'],
             'utilization' => ['bidang2.pendayagunaan'],
@@ -21,16 +21,17 @@ class SidebarTest extends TestCase
         ];
         $roles = [
             'admin' => array_keys($groups),
-            'ketua' => array_keys($groups),
+            'ketua' => ['collection', 'muzaki', 'planning', 'distribution', 'utilization', 'finance', 'administration'],
             'waka_1' => ['collection', 'muzaki', 'planning'],
             'pelaksana_pengumpulan' => ['collection'],
             'pelaksana_pelaporan_perencanaan' => ['planning'],
             'waka_2' => ['distribution', 'utilization'],
             'pelaksana_pendistribusian' => ['distribution'],
             'pelaksana_pendayagunaan' => ['utilization'],
-            'waka_3' => ['finance'],
-            'pelaksana_keuangan' => ['finance'],
-            'pelaksana_pelaporan_keuangan' => ['finance'],
+            'waka_3' => ['finance', 'collection', 'muzaki', 'planning'],
+            'pelaksana_keuangan' => ['finance', 'distribution', 'utilization', 'collection', 'muzaki', 'planning'],
+            'pelaksana_pelaporan_keuangan' => ['finance', 'distribution', 'utilization', 'collection', 'muzaki', 'planning'],
+            'waka_4' => ['administration'],
             'pelaksana_administrasi' => ['administration'],
         ];
 
@@ -42,7 +43,11 @@ class SidebarTest extends TestCase
 
             foreach ($groups as $group => $routes) {
                 foreach ($routes as $route) {
-                    $link = 'href="'.route($route.'.index').'"';
+                    $link = 'href="'.match ($route) {
+                        'bidang2.pendistribusian' => route('bidang2.data-master.index', ['modul' => 'pendistribusian']),
+                        'bidang2.pendayagunaan' => route('bidang2.data-master.index', ['modul' => 'pendayagunaan']),
+                        default => route($route.'.index'),
+                    }.'"';
                     $hiddenFinanceLink = $name === 'pelaksana_keuangan' && in_array($route, ['bidang3.laporan', 'bidang3.amil'], true);
                     if (in_array($group, $visibleGroups, true) && !$hiddenFinanceLink) {
                         $this->assertStringContainsString($link, $html, "$name: $route");

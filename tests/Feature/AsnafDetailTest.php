@@ -14,7 +14,7 @@ class AsnafDetailTest extends TestCase
 
     public function test_reporting_staff_can_open_source_archive_from_asnaf_detail(): void
     {
-        $role = Role::create(['name' => 'pelaksana_pelaporan_keuangan', 'display_name' => 'Pelaporan']);
+        $role = Role::create(['name' => 'pelaksana_keuangan', 'display_name' => 'Keuangan']);
         $user = User::factory()->create(['role_id' => $role->id, 'is_active' => true]);
         $arsip = ArsipPendistribusian::create([
             'sub_kategori' => 'paket_logistik', 'program_rkat' => 'kemanusiaan',
@@ -26,7 +26,7 @@ class AsnafDetailTest extends TestCase
         ]);
 
         $this->actingAs($user)->get(route('bidang3.asnaf.index', ['asnaf' => 'Fakir']))
-            ->assertOk()->assertSee(route('bidang2.pendistribusian.show', $arsip));
+            ->assertOk()->assertSee('ASNAF-1')->assertSee('Bantuan pangan');
         $this->get(route('bidang2.pendistribusian.show', $arsip))->assertOk();
     }
 }

@@ -77,6 +77,12 @@ class RoleSeeder extends Seeder
                 'description' => 'Mengelola rekapitulasi, export Excel, dan pencetakan laporan keuangan resmi.',
             ],
             [
+                'name' => 'waka_4',
+                'display_name' => 'Wakil Ketua IV (Administrasi & Persuratan)',
+                'bidang' => '4',
+                'description' => 'Melihat seluruh fitur dan laporan arsip Bidang 4 (hak monitoring, unduh, dan cetak).',
+            ],
+            [
                 'name' => 'pelaksana_administrasi',
                 'display_name' => 'Pelaksana Administrasi Bidang 4',
                 'bidang' => '4',
